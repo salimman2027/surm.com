@@ -25,4 +25,6 @@ jobs:
         run: bash tests/e2e.sh > /tmp/e2e.log 2>&1; rc=$?; cat /tmp/e2e.log; exit $rc
       - name: Summary
         if: always()
-        run: grep -E '^(PASS|== )' /tmp/e2e.log | while read -r l; do echo "::notice::$l"; done
+        run: |
+          echo "::notice::$(grep -c '^PASS' /tmp/e2e.log) passed"
+          grep -E 'FAIL|::error::(page|php)' /tmp/e2e.log | sed 's/^::error:://' | head -9 | while read -r l; do echo "::warning::$l"; done
