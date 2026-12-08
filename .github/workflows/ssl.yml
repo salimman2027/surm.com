@@ -1,0 +1,134 @@
+name: SSL certificate (Let's Encrypt → cPanel)
+# Gets a free Let's Encrypt certificate for surmx.co and installs it in cPanel.
+# Runs automatically twice a month (certificates last 90 days), or manually:
+# Actions tab → "SSL certificate" → Run workflow.
+#
+# Needs these repository secrets:
+#   CPANEL_TOKEN   – cPanel → Security → Manage API Tokens → Create
+#   FTP_USERNAME / FTP_PASSWORD – the same FTP account used for deploys
+#                    (it must open into public_html)
+
+on:
+  schedule:
+    - cron: "17 2 1,15 * *"
+  workflow_dispatch:
+    inputs:
+      staging:
+        description: "Test run with the Let's Encrypt staging server (certificate will NOT be trusted)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ssl
+  cancel-in-progress: false
+
+env:
+  DOMAIN: surmx.co
+  CPANEL_HOST: p3plzcpnl505028.prod.phx3.secureserver.net
+  CPANEL_USER: ${{ secrets.CPANEL_USER || 'g5kg4138l5gz' }}
+
+jobs:
+  certificate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check secrets
+        env:
+          T: ${{ secrets.CPANEL_TOKEN }}
+          U: ${{ secrets.FTP_USERNAME }}
+          P: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          ok=1
+          [ -z "$T" ] && { echo "::error::Add the CPANEL_TOKEN secret (cPanel → Manage API Tokens)."; ok=0; }
+          [ -z "$U" ] && { echo "::error::FTP_USERNAME secret is missing."; ok=0; }
+          [ -z "$P" ] && { echo "::error::FTP_PASSWORD secret is missing."; ok=0; }
+          [ $ok = 1 ]
+
+      - name: Install tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq certbot lftp > /dev/null
+
+      - name: Choose domains
+        run: |
+          D="-d $DOMAIN"
+          if getent hosts "www.$DOMAIN" > /dev/null; then D="$D -d www.$DOMAIN"; else echo "::notice::www.$DOMAIN has no DNS record, certificate is for $DOMAIN only"; fi
+          echo "DOMAINS=$D" >> "$GITHUB_ENV"
+
+      - name: Write challenge hooks
+        env:
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          mkdir -p hooks
+          cat > hooks/ftp.sh <<'EOF'
+          #!/bin/bash
+          # $1 = lftp commands to run inside public_html
+          lftp -u "$FTP_USERNAME,$FTP_PASSWORD" "$CPANEL_HOST" -e "set ftp:ssl-allow yes; set ftp:ssl-force yes; set ssl:verify-certificate no; set net:max-retries 2; set net:timeout 20; $1; bye"
+          EOF
+          cat > hooks/auth.sh <<'EOF'
+          #!/bin/bash
+          set -e
+          printf '%s' "$CERTBOT_VALIDATION" > "/tmp/$CERTBOT_TOKEN"
+          "$GITHUB_WORKSPACE/hooks/ftp.sh" "mkdir -p -f .well-known/acme-challenge; put /tmp/$CERTBOT_TOKEN -o .well-known/acme-challenge/$CERTBOT_TOKEN"
+          # Wait until the file is reachable over plain HTTP
+          for i in $(seq 1 12); do
+            got=$(curl -s -m 10 "http://$CERTBOT_DOMAIN/.well-known/acme-challenge/$CERTBOT_TOKEN" || true)
+            [ "$got" = "$CERTBOT_VALIDATION" ] && exit 0
+            sleep 5
+          done
+          echo "::error::Challenge file is not reachable at http://$CERTBOT_DOMAIN/.well-known/acme-challenge/"
+          exit 1
+          EOF
+          cat > hooks/cleanup.sh <<'EOF'
+          #!/bin/bash
+          "$GITHUB_WORKSPACE/hooks/ftp.sh" "rm -f .well-known/acme-challenge/$CERTBOT_TOKEN" || true
+          EOF
+          chmod +x hooks/*.sh
+          echo "FTP_USERNAME=$FTP_USERNAME" >> "$GITHUB_ENV"
+          echo "::add-mask::$FTP_PASSWORD"
+          echo "FTP_PASSWORD=$FTP_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Get certificate from Let's Encrypt
+        run: |
+          STAGING=""
+          [ "${{ inputs.staging }}" = "true" ] && STAGING="--staging"
+          sudo -E certbot certonly $STAGING --non-interactive --agree-tos \
+            --register-unsafely-without-email \
+            --manual --preferred-challenges http \
+            --manual-auth-hook "$GITHUB_WORKSPACE/hooks/auth.sh" \
+            --manual-cleanup-hook "$GITHUB_WORKSPACE/hooks/cleanup.sh" \
+            --cert-name site $DOMAINS
+          sudo cp -L /etc/letsencrypt/live/site/cert.pem /etc/letsencrypt/live/site/privkey.pem /etc/letsencrypt/live/site/chain.pem .
+          sudo chown "$USER" cert.pem privkey.pem chain.pem
+          openssl x509 -in cert.pem -noout -subject -enddate -ext subjectAltName
+
+      - name: Install certificate in cPanel
+        env:
+          TOKEN: ${{ secrets.CPANEL_TOKEN }}
+        run: |
+          res=$(curl -s -m 60 -H "Authorization: cpanel $CPANEL_USER:$TOKEN" \
+            "https://$CPANEL_HOST:2083/execute/SSL/install_ssl" \
+            --data-urlencode "domain=$DOMAIN" \
+            --data-urlencode "cert@cert.pem" \
+            --data-urlencode "key@privkey.pem" \
+            --data-urlencode "cabundle@chain.pem")
+          echo "$res" | python3 -c "
+          import sys, json
+          try:
+              r = json.load(sys.stdin)
+          except Exception:
+              print('::error::cPanel did not return JSON. Check CPANEL_TOKEN and CPANEL_USER.'); sys.exit(1)
+          if r.get('status') == 1:
+              print('::notice::Certificate installed in cPanel ✅')
+          else:
+              print('::error::cPanel refused the certificate: ' + '; '.join(r.get('errors') or ['unknown error']))
+              sys.exit(1)
+          "
+          rm -f privkey.pem
+
+      - name: Check https
+        run: |
+          sleep 10
+          if curl -s -m 20 -o /dev/null "https://$DOMAIN/"; then
+            echo "::notice::https://$DOMAIN works with a trusted certificate ✅"
+          else
+            echo "::warning::https://$DOMAIN is not trusted yet (this is expected for a staging test)"
+          fi
