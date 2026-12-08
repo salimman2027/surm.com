@@ -402,6 +402,7 @@ if ($action !== '') {
                 $found = true;
                 if ($action === 'doc_delete') {
                     if (!empty($d['file'])) @unlink(media_dir('docs') . '/' . basename($d['file']));
+                    $c['documents_removed'] = array_values(array_unique(array_merge((array)($c['documents_removed'] ?? []), [$id])));
                     array_splice($list, $i, 1);
                 } elseif ($action === 'doc_move') {
                     if (isset($list[$i + $dir])) { [$list[$i], $list[$i + $dir]] = [$list[$i + $dir], $list[$i]]; }

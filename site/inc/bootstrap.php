@@ -164,6 +164,10 @@ const DEFAULT_CERTIFICATES = [
 
 const DEFAULT_DOCUMENTS = [
     ['id' => 'quality-policy', 'ar' => 'سياسة الجودة', 'en' => 'Quality policy', 'file' => '', 'static' => 'assets/quality-policy.pdf'],
+    ['id' => 'quality-manual', 'ar' => 'دليل الجودة المتكامل', 'en' => 'Integrated quality manual', 'file' => '', 'static' => 'assets/quality-manual.pdf'],
+    ['id' => 'environmental-aspects', 'ar' => 'إجراء تحديد الجوانب والآثار البيئية', 'en' => 'Environmental aspects and impacts procedure', 'file' => '', 'static' => 'assets/environmental-aspects.pdf'],
+    ['id' => 'competency-awareness', 'ar' => 'إجراء الكفاءة والتواصل والتوعية', 'en' => 'Competency, communication and awareness procedure', 'file' => '', 'static' => 'assets/competency-awareness.pdf'],
+    ['id' => 'capabilities-fleet', 'ar' => 'بيان الإمكانيات والمعدات والأسطول', 'en' => 'Capabilities, equipment and fleet sheet', 'file' => '', 'static' => 'assets/capabilities-fleet.jpg'],
 ];
 
 const DEFAULT_LINES = [
@@ -196,6 +200,15 @@ function content_get(): array
     }
     if (!isset($c['documents']) || !is_array($c['documents'])) {
         $c['documents'] = DEFAULT_DOCUMENTS;
+    } else {
+        // Documents shipped with a newer site version appear unless the admin deleted them.
+        $have = array_column($c['documents'], 'id');
+        $removed = (array)($c['documents_removed'] ?? []);
+        foreach (DEFAULT_DOCUMENTS as $d) {
+            if (!in_array($d['id'], $have, true) && !in_array($d['id'], $removed, true)) {
+                $c['documents'][] = $d;
+            }
+        }
     }
     if (!isset($c['lines']) || !is_array($c['lines'])) {
         $c['lines'] = DEFAULT_LINES;
