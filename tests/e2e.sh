@@ -2,6 +2,8 @@
 # End-to-end test: run the site on files, then switch to MySQL and check that
 # everything carried over and keeps working. Needs php and a MySQL server.
 set -u
+curl(){ command curl --max-time 20 "$@"; }
+mysql(){ command mysql --connect-timeout=10 "$@"; }
 DB_HOST=${DB_HOST:-127.0.0.1}; DB_NAME=${DB_NAME:-sudais}; DB_USER=${DB_USER:-root}; DB_PASS=${DB_PASS:-root}
 W=$(mktemp -d); ROOT="$W/public_html"; DATA="$W/sudais_data"
 cp -r site "$ROOT"; rm -f "$ROOT/inc/db-config.php"; mkdir -p "$DATA"
@@ -9,7 +11,7 @@ B=http://127.0.0.1:8098; J="$W/cookies"; fails=0
 ok(){ echo "PASS: $1"; }; bad(){ echo "::error::FAIL: $1"; fails=$((fails+1)); }
 mkdir -p "$W/sess"
 start(){ (cd "$ROOT" && php -d session.save_path="$W/sess" -d display_errors=0 -d log_errors=1 -d error_log="$W/php-errors.log" -S 127.0.0.1:8098 >"$W/php.log" 2>&1 &) ; sleep 1; }
-stop(){ pkill -f "php -S 127.0.0.1:8098" || true; sleep 1; }
+stop(){ pkill -f "127.0.0.1:8098" || true; sleep 1; }
 csrf(){ curl -s -b "$J" -c "$J" "$B/sudais-admin/$1" | grep -o 'name="csrf" value="[a-f0-9]*"' | head -1 | sed 's/.*value="//;s/"//'; }
 login(){
   rm -f "$J"; T=$(csrf)

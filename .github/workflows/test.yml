@@ -7,6 +7,7 @@ on:
 jobs:
   e2e:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     services:
       mysql:
         image: mysql:8.0
@@ -20,7 +21,8 @@ jobs:
       - name: PHP version
         run: php -v | head -1 && php -m | grep -i pdo_mysql
       - name: End-to-end test
-        run: bash tests/e2e.sh 2>&1 | tee /tmp/e2e.log; exit ${PIPESTATUS[0]}
+        timeout-minutes: 5
+        run: bash tests/e2e.sh > /tmp/e2e.log 2>&1; rc=$?; cat /tmp/e2e.log; exit $rc
       - name: Summary
         if: always()
         run: grep -E '^(PASS|== )' /tmp/e2e.log | while read -r l; do echo "::notice::$l"; done
