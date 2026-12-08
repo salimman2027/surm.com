@@ -139,3 +139,58 @@ function clean_text($s, int $max): string
     $s = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $s) ?? '';
     return mb_substr($s, 0, $max);
 }
+
+/* ---------- Editable site content (admin → محتوى الموقع) ---------- */
+
+const CONTENT_FIELDS = [
+    // key => [label, group, placeholder]
+    'year'           => ['سنة التأسيس', 'عام', '2005'],
+    'capacity'       => ['الطاقة الإنتاجية الإجمالية (م³/ساعة)', 'عام', '240'],
+    'phone'          => ['رقم الهاتف', 'تواصل', '+966 11 000 0000'],
+    'whatsapp'       => ['رقم الواتساب', 'تواصل', '9665XXXXXXXX'],
+    'email'          => ['البريد الإلكتروني', 'تواصل', 'info@surmx.co'],
+    'cr'             => ['رقم السجل التجاري', 'تواصل', '1010XXXXXX'],
+    'plant1_ar'      => ['عنوان المحطة 1 (عربي)', 'تواصل', 'حي المشاعل، الرياض'],
+    'plant1_en'      => ['عنوان المحطة 1 (English)', 'تواصل', 'Almashael, Riyadh'],
+    'plant2_ar'      => ['عنوان المحطة 2 (عربي)', 'تواصل', 'حي الخير، الرياض'],
+    'plant2_en'      => ['عنوان المحطة 2 (English)', 'تواصل', 'Alkhair, Riyadh'],
+    'line1_ar'       => ['اسم الخط 1 (عربي)', 'خطوط الإنتاج', 'المشاعل'],
+    'line1_en'       => ['اسم الخط 1 (English)', 'خطوط الإنتاج', 'Almashael'],
+    'line1_plants'   => ['الخط 1: عدد محطات الخلط', 'خطوط الإنتاج', '2'],
+    'line1_capacity' => ['الخط 1: الطاقة (م³/ساعة)', 'خطوط الإنتاج', '120'],
+    'line2_ar'       => ['اسم الخط 2 (عربي)', 'خطوط الإنتاج', 'الخير'],
+    'line2_en'       => ['اسم الخط 2 (English)', 'خطوط الإنتاج', 'Alkhair'],
+    'line2_plants'   => ['الخط 2: عدد محطات الخلط', 'خطوط الإنتاج', '2'],
+    'line2_capacity' => ['الخط 2: الطاقة (م³/ساعة)', 'خطوط الإنتاج', '120'],
+];
+
+const DEFAULT_CERTIFICATES = [
+    ['title' => 'ISO 9001:2015', 'desc_ar' => 'إدارة الجودة — تلبية متطلبات العملاء والمتطلبات النظامية باستمرار.', 'desc_en' => 'Quality — consistently meeting customer and regulatory requirements.'],
+    ['title' => 'ISO 14001:2015', 'desc_ar' => 'الإدارة البيئية — منع الآثار البيئية السلبية أو الحد منها.', 'desc_en' => 'Environment — preventing or reducing adverse environmental impacts.'],
+    ['title' => 'ISO 45001:2018', 'desc_ar' => 'الصحة والسلامة المهنية — حماية موظفينا ومقاولينا وزوارنا.', 'desc_en' => 'OH&S — protecting our employees, contractors and visitors.'],
+];
+
+function content_get(): array
+{
+    $c = json_read('content.json', []);
+    $c = is_array($c) ? $c : [];
+    $c['fields'] = is_array($c['fields'] ?? null) ? $c['fields'] : [];
+    $c['clients'] = is_array($c['clients'] ?? null) ? $c['clients'] : [];
+    if (!isset($c['certificates']) || !is_array($c['certificates'])) {
+        $c['certificates'] = array_map(fn($x) => $x + ['id' => substr(md5($x['title']), 0, 10), 'file' => ''], DEFAULT_CERTIFICATES);
+    }
+    return $c;
+}
+
+function media_dir(string $kind): string
+{
+    $d = data_dir() . '/uploads/' . ($kind === 'certs' ? 'certs' : 'clients');
+    if (!is_dir($d)) @mkdir($d, 0750, true);
+    return $d;
+}
+
+/** Public URL of an uploaded logo/certificate (relative to the site root). */
+function media_url(string $kind, string $file): string
+{
+    return 'media.php?k=' . ($kind === 'certs' ? 'certs' : 'clients') . '&f=' . rawurlencode(basename($file));
+}

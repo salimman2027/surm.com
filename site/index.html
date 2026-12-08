@@ -121,8 +121,10 @@ html[lang=en] .fact strong{font-family:'Space Grotesk',sans-serif}
 .q-list p{font-size:15px;color:var(--muted)}
 .iso{flex:1 1 340px;display:flex;flex-direction:column;gap:16px}
 .iso-card{background:var(--green);color:#fff;padding:24px 26px;display:flex;flex-direction:column;gap:4px}
-.iso-card:nth-child(3){background:var(--green-dark)}
-.iso-card:nth-child(4){background:var(--ink)}
+.iso-card:nth-child(3n+2){background:var(--green-dark)}
+.iso-card:nth-child(3n){background:var(--ink)}
+.iso-list{display:flex;flex-direction:column;gap:inherit}
+.iso-card a{color:#fff;font-size:14px;font-weight:600;margin-top:6px;align-self:flex-start}
 .iso-card b{font-family:'Space Grotesk',sans-serif;font-size:24px}
 .iso-card span{font-size:15px;opacity:.9}
 
@@ -152,7 +154,9 @@ html[lang=en] .fact strong{font-family:'Space Grotesk',sans-serif}
 
 /* Clients */
 .clients{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px}
-.client{height:96px;border:1.5px dashed #BDBDB5;display:grid;place-items:center;color:var(--concrete);font-size:14px;background:#fff}
+.client{height:96px;border:1px solid #E2E2DC;display:grid;place-items:center;background:#fff;padding:14px}
+.client img{max-width:100%;max-height:100%;object-fit:contain;filter:grayscale(1);opacity:.85;transition:filter .2s,opacity .2s}
+.client:hover img{filter:none;opacity:1}
 
 /* Contact */
 .contact-wrap{display:flex;flex-wrap:wrap;gap:56px}
@@ -346,10 +350,10 @@ footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:
 
 <section class="facts" aria-label="Key facts" style="background:#fff">
   <div class="container">
-    <div class="fact"><strong><span class="ar">خطّا إنتاج</span><span class="en">2 production lines</span></strong><span><span class="ar">المشاعل و[الخير / ملهم]</span><span class="en">Almashael &amp; [Alkhair / Mulhem]</span></span></div>
-    <div class="fact"><strong>[ — ] <span class="ar">م³/ساعة</span><span class="en">m³/h</span></strong><span><span class="ar">الطاقة الإنتاجية</span><span class="en">Production capacity</span></span></div>
+    <div class="fact"><strong><span class="ar">خطّا إنتاج</span><span class="en">2 production lines</span></strong><span><span class="ar">المشاعل و<span data-c="line2_ar">[الخير / ملهم]</span></span><span class="en">Almashael &amp; <span data-c="line2_en">[Alkhair / Mulhem]</span></span></span></div>
+    <div class="fact"><strong><span data-c="capacity">[ — ]</span> <span class="ar">م³/ساعة</span><span class="en">m³/h</span></strong><span><span class="ar">الطاقة الإنتاجية</span><span class="en">Production capacity</span></span></div>
     <div class="fact"><strong>3 × ISO</strong><span><span class="ar">نظام إدارة متكامل: جودة · بيئة · سلامة</span><span class="en">Integrated system: quality · environment · safety</span></span></div>
-    <div class="fact"><strong><span class="ar">منذ [ السنة ]</span><span class="en">Since [ year ]</span></strong><span><span class="ar">في صناعة الخرسانة الجاهزة</span><span class="en">In ready-mix concrete</span></span></div>
+    <div class="fact"><strong><span class="ar">منذ <span data-c="year">[ السنة ]</span></span><span class="en">Since <span data-c="year">[ year ]</span></span></strong><span><span class="ar">في صناعة الخرسانة الجاهزة</span><span class="en">In ready-mix concrete</span></span></div>
   </div>
   <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 </section>
@@ -360,8 +364,8 @@ footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:
       <div class="about-main">
         <span class="eyebrow"><span class="ar">من نحن</span><span class="en">About us</span></span>
         <h2 class="h2"><span class="ar">نسعى لنكون المورد الأكثر تفضيلاً لشركات الإنشاءات</span><span class="en">Aiming to be the most preferred supplier to construction companies</span></h2>
-        <p class="lead ar">شركة عبدالله عبدالعزيز السديس المحدودة شركة سعودية متخصصة في تصنيع وتوريد الخرسانة الجاهزة، مقرها الرئيسي في الرياض ولديها خطا إنتاج في حي المشاعل وحي [الخير / ملهم].</p>
-        <p class="lead en">Abdullah Abdulaziz Al Sudais Co. Ltd. is a Saudi company specialised in the manufacture and delivery of ready-mix concrete, with its head office in Riyadh and two production lines in the Almashael and [Alkhair / Mulhem] districts.</p>
+        <p class="lead ar">شركة عبدالله عبدالعزيز السديس المحدودة شركة سعودية متخصصة في تصنيع وتوريد الخرسانة الجاهزة، مقرها الرئيسي في الرياض ولديها خطا إنتاج في حي المشاعل وحي <span data-c="line2_ar">[الخير / ملهم]</span>.</p>
+        <p class="lead en">Abdullah Abdulaziz Al Sudais Co. Ltd. is a Saudi company specialised in the manufacture and delivery of ready-mix concrete, with its head office in Riyadh and two production lines in the Almashael and <span data-c="line2_en">[Alkhair / Mulhem]</span> districts.</p>
         <p class="lead ar">تُدار جميع أنشطتنا بنظام إدارة متكامل مطابق لـ ISO 9001 وISO 14001 وISO 45001، يغطي تصنيع الخرسانة الجاهزة والصيانة دون استثناءات.</p>
         <p class="lead en">All our activities run under an Integrated Management System conforming to ISO 9001, ISO 14001 and ISO 45001, covering ready-mix manufacturing and maintenance with no exclusions.</p>
         <a href="profile.php" target="_blank" rel="noopener" class="btn btn-green about-profile" data-profile hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="ar">الملف التعريفي للشركة (PDF)</span><span class="en">Company profile (PDF)</span></a>
@@ -404,18 +408,18 @@ footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:
     </div>
     <div class="lines">
       <div class="line-card">
-        <h3><span class="ar">خط إنتاج المشاعل</span><span class="en">Almashael production line</span></h3>
+        <h3><span class="ar">خط إنتاج <span data-c="line1_ar">المشاعل</span></span><span class="en"><span data-c="line1_en">Almashael</span> production line</span></h3>
         <dl>
-          <dt><span class="ar">محطات الخلط</span><span class="en">Batching plants</span></dt><dd>[ — ]</dd>
-          <dt><span class="ar">الطاقة</span><span class="en">Capacity</span></dt><dd>[ — ] <span class="ar">م³/ساعة</span><span class="en">m³/h</span></dd>
+          <dt><span class="ar">محطات الخلط</span><span class="en">Batching plants</span></dt><dd><span data-c="line1_plants">[ — ]</span></dd>
+          <dt><span class="ar">الطاقة</span><span class="en">Capacity</span></dt><dd><span data-c="line1_capacity">[ — ]</span> <span class="ar">م³/ساعة</span><span class="en">m³/h</span></dd>
           <dt><span class="ar">مختبر الجودة</span><span class="en">QA/QC lab</span></dt><dd>✓</dd>
         </dl>
       </div>
       <div class="line-card">
-        <h3><span class="ar">خط إنتاج [الخير / ملهم]</span><span class="en">[Alkhair / Mulhem] production line</span></h3>
+        <h3><span class="ar">خط إنتاج <span data-c="line2_ar">[الخير / ملهم]</span></span><span class="en"><span data-c="line2_en">[Alkhair / Mulhem]</span> production line</span></h3>
         <dl>
-          <dt><span class="ar">محطات الخلط</span><span class="en">Batching plants</span></dt><dd>[ — ]</dd>
-          <dt><span class="ar">الطاقة</span><span class="en">Capacity</span></dt><dd>[ — ] <span class="ar">م³/ساعة</span><span class="en">m³/h</span></dd>
+          <dt><span class="ar">محطات الخلط</span><span class="en">Batching plants</span></dt><dd><span data-c="line2_plants">[ — ]</span></dd>
+          <dt><span class="ar">الطاقة</span><span class="en">Capacity</span></dt><dd><span data-c="line2_capacity">[ — ]</span> <span class="ar">م³/ساعة</span><span class="en">m³/h</span></dd>
           <dt><span class="ar">مختبر الجودة</span><span class="en">QA/QC lab</span></dt><dd>✓</dd>
         </dl>
       </div>
@@ -440,9 +444,11 @@ footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:
       </ul>
       <div class="iso">
         <span class="eyebrow"><span class="ar">نظام الإدارة المتكامل</span><span class="en">Integrated Management System</span></span>
+        <div class="iso-list" id="isoCards">
         <div class="iso-card"><b>ISO 9001:2015</b><span><span class="ar">إدارة الجودة — تلبية متطلبات العملاء والمتطلبات النظامية باستمرار.</span><span class="en">Quality — consistently meeting customer and regulatory requirements.</span></span></div>
         <div class="iso-card"><b>ISO 14001:2015</b><span><span class="ar">الإدارة البيئية — منع الآثار البيئية السلبية أو الحد منها.</span><span class="en">Environment — preventing or reducing adverse environmental impacts.</span></span></div>
         <div class="iso-card"><b>ISO 45001:2018</b><span><span class="ar">الصحة والسلامة المهنية — حماية موظفينا ومقاولينا وزوارنا.</span><span class="en">OH&amp;S — protecting our employees, contractors and visitors.</span></span></div>
+        </div>
       </div>
     </div>
   </div>
@@ -516,20 +522,13 @@ footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:
   </div>
 </section>
 
-<section class="sec" style="padding-top:0">
+<section class="sec" style="padding-top:0" id="clients" hidden>
   <div class="container">
     <div class="sec-head">
       <span class="eyebrow"><span class="ar">عملاؤنا ومشاريعنا</span><span class="en">Clients &amp; projects</span></span>
       <h2 class="h2"><span class="ar">مجموعة من العملاء والمشاريع التي ورّدنا لها</span><span class="en">A selection of clients and projects we have supplied</span></h2>
     </div>
-    <div class="clients">
-      <div class="client"><span class="ar">[ شعار عميل ]</span><span class="en">[ Client logo ]</span></div>
-      <div class="client"><span class="ar">[ شعار عميل ]</span><span class="en">[ Client logo ]</span></div>
-      <div class="client"><span class="ar">[ شعار عميل ]</span><span class="en">[ Client logo ]</span></div>
-      <div class="client"><span class="ar">[ شعار عميل ]</span><span class="en">[ Client logo ]</span></div>
-      <div class="client"><span class="ar">[ شعار عميل ]</span><span class="en">[ Client logo ]</span></div>
-      <div class="client"><span class="ar">[ شعار عميل ]</span><span class="en">[ Client logo ]</span></div>
-    </div>
+    <div class="clients" id="clientLogos"></div>
   </div>
 </section>
 
@@ -540,10 +539,10 @@ footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:
       <h2 class="h2"><span class="ar">نسعد أن نكون شريككم في مشروعكم القادم</span><span class="en">Let us be your partner on your next project</span></h2>
       <div class="contact-list">
         <div><small><span class="ar">المقر الرئيسي</span><span class="en">Head office</span></small><span><span class="ar">3917 الرياض 13581 – 7335، المملكة العربية السعودية</span><span class="en">3917 Riyadh 13581 – 7335, Saudi Arabia</span></span></div>
-        <div><small><span class="ar">محطة المشاعل</span><span class="en">Almashael plant</span></small><span><span class="ar">[ العنوان / الموقع ]</span><span class="en">[ Address / location ]</span></span></div>
-        <div><small><span class="ar">المحطة الثانية</span><span class="en">Plant 2</span></small><span><span class="ar">[ الخير / ملهم – العنوان ]</span><span class="en">[ Alkhair / Mulhem – address ]</span></span></div>
-        <div><small><span class="ar">الهاتف</span><span class="en">Phone</span></small><a href="tel:+966000000000" dir="ltr">[ +966 … ]</a></div>
-        <div><small><span class="ar">البريد الإلكتروني</span><span class="en">Email</span></small><a href="mailto:info@example.com" dir="ltr">[ info@… ]</a></div>
+        <div><small><span class="ar">محطة المشاعل</span><span class="en">Almashael plant</span></small><span><span class="ar" data-c="plant1_ar">[ العنوان / الموقع ]</span><span class="en" data-c="plant1_en">[ Address / location ]</span></span></div>
+        <div><small><span class="ar">المحطة الثانية</span><span class="en">Plant 2</span></small><span><span class="ar" data-c="plant2_ar">[ الخير / ملهم – العنوان ]</span><span class="en" data-c="plant2_en">[ Alkhair / Mulhem – address ]</span></span></div>
+        <div><small><span class="ar">الهاتف</span><span class="en">Phone</span></small><a href="tel:+966000000000" dir="ltr" data-c="phone" data-tel>[ +966 … ]</a></div>
+        <div><small><span class="ar">البريد الإلكتروني</span><span class="en">Email</span></small><a href="mailto:info@example.com" dir="ltr" data-c="email" data-mailto>[ info@… ]</a></div>
       </div>
     </div>
     <form class="quote" id="quoteForm" novalidate>
@@ -576,7 +575,7 @@ footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:
   <div class="container">
     <span>© <span id="year">2026</span> <span class="ar">شركة عبدالله عبدالعزيز السديس المحدودة</span><span class="en">Abdullah Abdulaziz Al Sudais Co. Ltd.</span></span>
     <a href="profile.php" target="_blank" rel="noopener" data-profile hidden><span class="ar">الملف التعريفي (PDF)</span><span class="en">Company profile (PDF)</span></a>
-    <span><span class="ar">السجل التجاري:</span><span class="en">C.R. No.:</span> [ — ]</span>
+    <span><span class="ar">السجل التجاري:</span><span class="en">C.R. No.:</span> <span data-c="cr">[ — ]</span></span>
   </div>
   <div class="container powered"><span dir="ltr">Powered by <a href="https://nq.sa" target="_blank" rel="noopener">nq.sa</a></span></div>
 </footer>
@@ -584,7 +583,7 @@ footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:
 <div class="mbar">
   <a href="#contact" class="btn btn-primary"><span class="ar">اطلب تسعيرة</span><span class="en">Get a quote</span></a>
   <a href="https://wa.me/966000000000" target="_blank" rel="noopener" class="btn btn-wa"><span class="ar">واتساب</span><span class="en">WhatsApp</span></a>
-  <a href="tel:+966000000000" class="btn btn-call" aria-label="اتصال / Call"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a href="tel:+966000000000" data-tel class="btn btn-call" aria-label="اتصال / Call"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
 </div>
 
 <a class="wa" id="waBtn" href="https://wa.me/966000000000" target="_blank" rel="noopener" aria-label="WhatsApp">
@@ -659,6 +658,65 @@ $('quoteForm').addEventListener('submit', async (e) => {
     btn.disabled = false;
   }
 });
+
+// Site details and client logos managed from the admin page.
+fetch('content.php', { cache: 'no-store' })
+  .then(r => r.ok ? r.json() : null)
+  .then(d => {
+    if (!d) return;
+    const c = d.content || {};
+    document.querySelectorAll('[data-c]').forEach(el => {
+      const v = (c[el.dataset.c] || '').trim();
+      if (v) el.textContent = v;
+    });
+    if (c.phone) {
+      const tel = 'tel:' + c.phone.replace(/[^0-9+]/g, '');
+      document.querySelectorAll('[data-tel]').forEach(a => a.href = tel);
+    }
+    if (c.email) document.querySelectorAll('[data-mailto]').forEach(a => a.href = 'mailto:' + c.email.trim());
+    const wa = (c.whatsapp || '').replace(/\D/g, '').replace(/^0+/, '');
+    if (wa) {
+      const num = wa.startsWith('5') ? '966' + wa : wa;
+      document.querySelectorAll('a[href^="https://wa.me/"]').forEach(a => a.href = 'https://wa.me/' + num);
+      window.WA_NUMBER = num;
+    }
+    const certs = d.certificates || [];
+    if (certs.length) {
+      const list = $('isoCards');
+      list.textContent = '';
+      certs.forEach(ct => {
+        const card = document.createElement('div');
+        card.className = 'iso-card';
+        const b = document.createElement('b'); b.textContent = ct.title || ''; card.appendChild(b);
+        const sp = document.createElement('span');
+        [['ar', ct.desc_ar], ['en', ct.desc_en]].forEach(([lg, txt]) => {
+          if (!txt) return;
+          const x = document.createElement('span'); x.className = lg; x.textContent = txt; sp.appendChild(x);
+        });
+        card.appendChild(sp);
+        if (ct.url) {
+          const a = document.createElement('a');
+          a.href = ct.url; a.target = '_blank'; a.rel = 'noopener';
+          a.innerHTML = '<span class="ar">عرض الشهادة ←</span><span class="en">View certificate →</span>';
+          card.appendChild(a);
+        }
+        list.appendChild(card);
+      });
+    }
+    const logos = d.clients || [];
+    if (logos.length) {
+      const box = $('clientLogos');
+      logos.forEach(l => {
+        const div = document.createElement('div');
+        div.className = 'client';
+        const img = document.createElement('img');
+        img.src = l.url; img.alt = l.name || ''; img.loading = 'lazy';
+        div.appendChild(img); box.appendChild(div);
+      });
+      $('clients').hidden = false;
+    }
+  })
+  .catch(() => {});
 
 // Show company-profile links only when the admin has uploaded a profile.
 fetch('profile.php?check=1', { cache: 'no-store' })

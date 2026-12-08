@@ -60,6 +60,48 @@ function fmt_size(int $bytes): string
     return $bytes >= 1048576 ? round($bytes / 1048576, 1) . ' MB' : max(1, round($bytes / 1024)) . ' KB';
 }
 
+/**
+ * Validate and store one uploaded file in uploads/<kind>/.
+ * Returns [filename, null] on success or [null, error message].
+ */
+function store_upload(array $f, string $kind, array $exts, int $max): array
+{
+    if (($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        return [null, 'لم يتم رفع الملف.'];
+    }
+    if ($f['size'] > $max) {
+        return [null, 'الملف أكبر من ' . fmt_size($max) . '.'];
+    }
+    $ext = strtolower(pathinfo((string)$f['name'], PATHINFO_EXTENSION));
+    if ($ext === 'jpeg') $ext = 'jpg';
+    if (!in_array($ext, $exts, true)) {
+        return [null, 'نوع الملف غير مسموح (' . implode(', ', $exts) . ').'];
+    }
+    if ($ext === 'pdf') {
+        if ((string)file_get_contents($f['tmp_name'], false, null, 0, 5) !== '%PDF-') return [null, 'ملف PDF غير صالح.'];
+    } elseif (@getimagesize($f['tmp_name']) === false) {
+        return [null, 'الصورة غير صالحة.'];
+    }
+    $name = $kind . '-' . gmdate('Ymd-His') . '-' . bin2hex(random_bytes(3)) . '.' . $ext;
+    if (!move_uploaded_file($f['tmp_name'], media_dir($kind) . '/' . $name)) {
+        return [null, 'تعذر حفظ الملف على السيرفر.'];
+    }
+    @chmod(media_dir($kind) . '/' . $name, 0640);
+    return [$name, null];
+}
+
+/** Turn $_FILES['x'] with multiple files into a simple list. */
+function files_list(?array $f): array
+{
+    if (!$f || !isset($f['name'])) return [];
+    if (!is_array($f['name'])) return [$f];
+    $out = [];
+    foreach ($f['name'] as $i => $_) {
+        $out[] = ['name' => $f['name'][$i], 'type' => $f['type'][$i], 'tmp_name' => $f['tmp_name'][$i], 'error' => $f['error'][$i], 'size' => $f['size'][$i]];
+    }
+    return $out;
+}
+
 $admin = json_read('admin.json', null);
 $action = $_POST['action'] ?? '';
 $ip = client_ip();
@@ -258,6 +300,100 @@ if ($action !== '') {
         go('tab=profile');
     }
 
+    if ($action === 'content_fields') {
+        $vals = [];
+        foreach (CONTENT_FIELDS as $k => $_) {
+            $vals[$k] = clean_text($_POST['c'][$k] ?? '', 200);
+        }
+        if ($vals['email'] !== '' && !filter_var($vals['email'], FILTER_VALIDATE_EMAIL)) {
+            flash('البريد الإلكتروني غير صحيح.', 'err');
+            go('tab=content');
+        }
+        json_update('content.json', [], function ($c) use ($vals) { $c = (array)$c; $c['fields'] = $vals; return $c; });
+        flash('تم حفظ بيانات الموقع، وستظهر على الموقع خلال دقيقة.');
+        go('tab=content#fields');
+    }
+
+    if ($action === 'client_add') {
+        $added = 0; $errors = [];
+        $label = clean_text($_POST['name'] ?? '', 100);
+        foreach (files_list($_FILES['logos'] ?? null) as $f) {
+            [$name, $err] = store_upload($f, 'clients', ['png', 'jpg', 'webp', 'gif'], 3 * 1024 * 1024);
+            if ($err) { $errors[] = ($f['name'] ?? '') . ': ' . $err; continue; }
+            json_update('content.json', [], function ($c) use ($name, $label) {
+                $c = (array)$c; $c['clients'] = (array)($c['clients'] ?? []);
+                $c['clients'][] = ['id' => bin2hex(random_bytes(5)), 'name' => $label, 'file' => $name];
+                return $c;
+            });
+            $added++;
+        }
+        flash($errors ? implode(' — ', $errors) : "تمت إضافة $added شعار.", $errors ? 'err' : 'ok');
+        go('tab=content#clients');
+    }
+
+    if ($action === 'client_delete') {
+        $id = (string)($_POST['id'] ?? '');
+        json_update('content.json', [], function ($c) use ($id) {
+            $c = (array)$c; $keep = [];
+            foreach ((array)($c['clients'] ?? []) as $cl) {
+                if (($cl['id'] ?? '') === $id) { @unlink(media_dir('clients') . '/' . basename($cl['file'] ?? '')); continue; }
+                $keep[] = $cl;
+            }
+            $c['clients'] = $keep; return $c;
+        });
+        flash('تم حذف الشعار.');
+        go('tab=content#clients');
+    }
+
+    if ($action === 'client_move') {
+        $id = (string)($_POST['id'] ?? ''); $dir = ($_POST['dir'] ?? '') === 'up' ? -1 : 1;
+        json_update('content.json', [], function ($c) use ($id, $dir) {
+            $c = (array)$c; $l = array_values((array)($c['clients'] ?? []));
+            foreach ($l as $i => $cl) {
+                if (($cl['id'] ?? '') === $id && isset($l[$i + $dir])) { [$l[$i], $l[$i + $dir]] = [$l[$i + $dir], $l[$i]]; break; }
+            }
+            $c['clients'] = $l; return $c;
+        });
+        go('tab=content#clients');
+    }
+
+    if ($action === 'cert_save' || $action === 'cert_delete') {
+        $id = (string)($_POST['id'] ?? '');
+        $title = clean_text($_POST['title'] ?? '', 80);
+        $file = null; $err = null;
+        if ($action === 'cert_save' && !empty($_FILES['file']['name'])) {
+            [$file, $err] = store_upload($_FILES['file'], 'certs', ['pdf', 'png', 'jpg', 'webp'], 15 * 1024 * 1024);
+            if ($err) { flash($err, 'err'); go('tab=content#certs'); }
+        }
+        if ($action === 'cert_save' && $title === '') { flash('اسم الشهادة مطلوب.', 'err'); go('tab=content#certs'); }
+        $current = content_get()['certificates'];
+        $data = [
+            'title' => $title,
+            'desc_ar' => clean_text($_POST['desc_ar'] ?? '', 300),
+            'desc_en' => clean_text($_POST['desc_en'] ?? '', 300),
+        ];
+        $removeFile = !empty($_POST['remove_file']);
+        json_update('content.json', [], function ($c) use ($current, $id, $action, $data, $file, $removeFile) {
+            $c = (array)$c; $list = []; $found = false;
+            foreach ($current as $ct) {
+                if (($ct['id'] ?? '') === $id) {
+                    $found = true;
+                    if ($action === 'cert_delete') { if (!empty($ct['file'])) @unlink(media_dir('certs') . '/' . basename($ct['file'])); continue; }
+                    if (($file || $removeFile) && !empty($ct['file'])) @unlink(media_dir('certs') . '/' . basename($ct['file']));
+                    $ct = array_merge($ct, $data);
+                    if ($file) $ct['file'] = $file; elseif ($removeFile) $ct['file'] = '';
+                }
+                $list[] = $ct;
+            }
+            if (!$found && $action === 'cert_save') {
+                $list[] = $data + ['id' => bin2hex(random_bytes(5)), 'file' => $file ?: ''];
+            }
+            $c['certificates'] = $list; return $c;
+        });
+        flash($action === 'cert_delete' ? 'تم حذف الشهادة.' : 'تم حفظ الشهادة.');
+        go('tab=content#certs');
+    }
+
     if ($action === 'settings') {
         $email = clean_text($_POST['notify_email'] ?? '', 160);
         if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -310,7 +446,7 @@ if (($_GET['export'] ?? '') === 'csv') {
 
 /* ---------- Dashboard ---------- */
 $tab = $_GET['tab'] ?? 'inquiries';
-if (!in_array($tab, ['inquiries', 'profile', 'settings'], true)) $tab = 'inquiries';
+if (!in_array($tab, ['inquiries', 'profile', 'content', 'settings'], true)) $tab = 'inquiries';
 $all = json_read('inquiries.json', []);
 $newCount = count(array_filter($all, fn($r) => ($r['status'] ?? 'new') === 'new'));
 $flash = $_SESSION['flash'] ?? null;
@@ -324,6 +460,7 @@ render_head('لوحة التحكم');
     <nav class="tabs">
       <a href="?tab=inquiries" class="<?= $tab === 'inquiries' ? 'on' : '' ?>">الطلبات<?php if ($newCount): ?> <span class="badge"><?= $newCount ?></span><?php endif; ?></a>
       <a href="?tab=profile" class="<?= $tab === 'profile' ? 'on' : '' ?>">الملف التعريفي</a>
+      <a href="?tab=content" class="<?= $tab === 'content' ? 'on' : '' ?>">محتوى الموقع</a>
       <a href="?tab=settings" class="<?= $tab === 'settings' ? 'on' : '' ?>">الإعدادات</a>
     </nav>
     <form method="post" class="logout">
@@ -439,6 +576,102 @@ render_head('لوحة التحكم');
   </section>
   <?php endif; ?>
 
+<?php elseif ($tab === 'content'):
+    $c = content_get();
+    $groups = [];
+    foreach (CONTENT_FIELDS as $k => [$label, $group, $ph]) $groups[$group][$k] = [$label, $ph];
+?>
+  <h1>محتوى الموقع</h1>
+  <p class="muted">التغييرات تظهر على الموقع خلال دقيقة. الخانات الفارغة تبقى كما هي على الموقع.</p>
+
+  <section class="card" id="fields">
+    <h2>البيانات الأساسية</h2>
+    <form method="post" class="fields">
+      <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+      <input type="hidden" name="action" value="content_fields">
+      <?php foreach ($groups as $gname => $items): ?>
+        <fieldset><legend><?= h($gname) ?></legend>
+          <div class="grid2">
+          <?php foreach ($items as $k => [$label, $ph]):
+              $ltr = in_array($k, ['phone', 'whatsapp', 'email', 'cr', 'year', 'capacity', 'line1_plants', 'line1_capacity', 'line2_plants', 'line2_capacity'], true) || substr($k, -3) === '_en'; ?>
+            <label><?= h($label) ?><input name="c[<?= h($k) ?>]" value="<?= h($c['fields'][$k] ?? '') ?>" placeholder="<?= h('مثال: ' . $ph) ?>"<?= $ltr ? ' dir="ltr"' : '' ?>></label>
+          <?php endforeach; ?>
+          </div>
+        </fieldset>
+      <?php endforeach; ?>
+      <button class="btn">حفظ البيانات</button>
+    </form>
+  </section>
+
+  <section class="card" id="certs">
+    <h2>شهادات ISO والاعتمادات</h2>
+    <p class="muted small">تقدر ترفع صورة أو PDF لكل شهادة، فيظهر زر "عرض الشهادة" على الموقع.</p>
+    <?php foreach ($c['certificates'] as $ct): ?>
+      <form method="post" enctype="multipart/form-data" class="cert">
+        <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+        <input type="hidden" name="id" value="<?= h($ct['id'] ?? '') ?>">
+        <div class="grid2">
+          <label>اسم الشهادة<input name="title" value="<?= h($ct['title'] ?? '') ?>" dir="ltr" required></label>
+          <label>ملف الشهادة (PDF أو صورة)<input type="file" name="file" accept=".pdf,image/png,image/jpeg,image/webp"></label>
+          <label>الوصف (عربي)<input name="desc_ar" value="<?= h($ct['desc_ar'] ?? '') ?>"></label>
+          <label>الوصف (English)<input name="desc_en" value="<?= h($ct['desc_en'] ?? '') ?>" dir="ltr"></label>
+        </div>
+        <div class="row">
+          <?php if (!empty($ct['file'])): ?>
+            <a href="../<?= h(media_url('certs', $ct['file'])) ?>" target="_blank" rel="noopener">الملف الحالي</a>
+            <label class="check"><input type="checkbox" name="remove_file" value="1"> حذف الملف</label>
+          <?php endif; ?>
+          <button name="action" value="cert_save" class="btn small">حفظ</button>
+          <button name="action" value="cert_delete" class="btn small danger" formnovalidate onclick="return confirm('حذف هذه الشهادة من الموقع؟')">حذف</button>
+        </div>
+      </form>
+    <?php endforeach; ?>
+    <details class="add">
+      <summary>+ إضافة شهادة جديدة</summary>
+      <form method="post" enctype="multipart/form-data" class="cert">
+        <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+        <input type="hidden" name="id" value="">
+        <div class="grid2">
+          <label>اسم الشهادة<input name="title" dir="ltr" required placeholder="SASO / Quality Mark"></label>
+          <label>ملف الشهادة (اختياري)<input type="file" name="file" accept=".pdf,image/png,image/jpeg,image/webp"></label>
+          <label>الوصف (عربي)<input name="desc_ar"></label>
+          <label>الوصف (English)<input name="desc_en" dir="ltr"></label>
+        </div>
+        <button name="action" value="cert_save" class="btn small">إضافة</button>
+      </form>
+    </details>
+  </section>
+
+  <section class="card" id="clients">
+    <h2>شعارات العملاء</h2>
+    <p class="muted small">PNG أو JPG أو WEBP، حتى 3 MB للصورة. القسم يظهر على الموقع أول ما تضيف شعار.</p>
+    <?php if ($c['clients']): ?>
+      <div class="logos">
+      <?php foreach ($c['clients'] as $i => $cl): ?>
+        <div class="logo-item">
+          <img src="../<?= h(media_url('clients', $cl['file'] ?? '')) ?>" alt="<?= h($cl['name'] ?? '') ?>">
+          <span class="small muted"><?= h($cl['name'] ?: '—') ?></span>
+          <form method="post" class="row">
+            <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+            <input type="hidden" name="id" value="<?= h($cl['id'] ?? '') ?>">
+            <?php if ($i > 0): ?><button name="action" value="client_move" class="btn small ghost" onclick="this.form.dir.value='up'" aria-label="تقديم">→</button><?php endif; ?>
+            <?php if ($i < count($c['clients']) - 1): ?><button name="action" value="client_move" class="btn small ghost" onclick="this.form.dir.value='down'" aria-label="تأخير">←</button><?php endif; ?>
+            <input type="hidden" name="dir" value="down">
+            <button name="action" value="client_delete" class="btn small danger" onclick="return confirm('حذف هذا الشعار؟')">حذف</button>
+          </form>
+        </div>
+      <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
+    <form method="post" enctype="multipart/form-data" class="upload">
+      <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+      <input type="hidden" name="action" value="client_add">
+      <input type="file" name="logos[]" accept="image/png,image/jpeg,image/webp,image/gif" multiple required>
+      <input name="name" placeholder="اسم العميل (اختياري)">
+      <button class="btn">إضافة الشعار</button>
+    </form>
+  </section>
+
 <?php else: $s = settings(); ?>
   <h1>الإعدادات</h1>
   <section class="card">
@@ -534,6 +767,15 @@ dd[dir=ltr]{text-align:right}
 .upload{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .upload input[type=file]{flex:1;min-width:220px}
 .stack{display:flex;flex-direction:column;gap:12px;max-width:420px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+fieldset{border:1px solid var(--line);border-radius:8px;padding:14px;margin:0 0 14px}
+legend{font-weight:700;padding:0 6px}
+.cert{border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px;display:flex;flex-direction:column;gap:10px}
+.check{flex-direction:row;align-items:center;gap:6px}.check input{min-height:auto}
+details.add summary{cursor:pointer;color:var(--green);font-weight:600;padding:8px 0}
+.logos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.logo-item{border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px;align-items:center}
+.logo-item img{width:100%;height:70px;object-fit:contain}
 @media (max-width:640px){.top-in{gap:8px}.brand{flex:1}.tabs{order:3;flex-basis:100%;flex-wrap:nowrap;overflow-x:auto}.tabs a{white-space:nowrap}}
 </style>
 </head>
