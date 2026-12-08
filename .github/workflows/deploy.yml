@@ -29,11 +29,12 @@ jobs:
           if getent hosts "$HOST" > /dev/null; then
             echo "FTP_SERVER resolves to: $(getent hosts "$HOST" | awk '{print $1}' | head -1)"
           else
-            echo "::error::FTP_SERVER does not resolve. Check the secret value."
-            echo "Reference lookups:"
-            getent hosts p3plzcpnl505028.prod.phx3.secureserver.net || echo "  cPanel host: no answer"
-            getent hosts ftp.surmx.co || echo "  ftp.surmx.co: no answer"
-            getent hosts surmx.co || echo "  surmx.co: no answer"
+            echo "::error::FTP_SERVER does not resolve (length ${#HOST}). Check the secret value."
+            for ref in p3plzcpnl505028.prod.phx3.secureserver.net ftp.surmx.co surmx.co; do
+              if getent hosts "$ref" > /dev/null; then echo "::notice::reference $ref resolves"; else echo "::notice::reference $ref does NOT resolve"; fi
+              [ "$HOST" = "$ref" ] && echo "::notice::secret equals $ref"
+            done
+            case "$HOST" in *.*) ;; *) echo "::notice::secret has no dot in it";; esac
             exit 1
           fi
           echo "FTP_HOST=$HOST" >> "$GITHUB_ENV"
