@@ -34,6 +34,23 @@ jobs:
           getent hosts "$HOST" > /dev/null || { echo "::error::FTP server name does not resolve"; exit 1; }
           echo "FTP_HOST=$HOST" >> "$GITHUB_ENV"
 
+      - name: Check FTP login format
+        env:
+          U: ${{ secrets.FTP_USERNAME }}
+          P: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          [ -z "$U" ] && echo "::error::FTP_USERNAME is empty"
+          [ -z "$P" ] && echo "::error::FTP_PASSWORD is empty"
+          [ "$U" != "$(printf '%s' "$U" | tr -d '[:space:]')" ] && echo "::warning::FTP_USERNAME has spaces or a new line in it"
+          [ "$P" != "$(printf '%s' "$P" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')" ] && echo "::warning::FTP_PASSWORD starts or ends with a space or new line"
+          case "$U" in
+            *@surmx.net) echo "::notice::username format: name@surmx.net" ;;
+            *@surmx.co)  echo "::notice::username format: name@surmx.co" ;;
+            *@*)         echo "::notice::username format: name@(other domain)" ;;
+            *)           echo "::notice::username format: no @ (main cPanel user style)" ;;
+          esac
+          echo "::notice::username length ${#U}, password length ${#P}"
+
       - name: Upload site/ to public_html
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
