@@ -167,7 +167,6 @@ const DEFAULT_DOCUMENTS = [
     ['id' => 'quality-manual', 'ar' => 'دليل الجودة المتكامل', 'en' => 'Integrated quality manual', 'file' => '', 'static' => 'assets/quality-manual.pdf'],
     ['id' => 'environmental-aspects', 'ar' => 'إجراء تحديد الجوانب والآثار البيئية', 'en' => 'Environmental aspects and impacts procedure', 'file' => '', 'static' => 'assets/environmental-aspects.pdf'],
     ['id' => 'competency-awareness', 'ar' => 'إجراء الكفاءة والتواصل والتوعية', 'en' => 'Competency, communication and awareness procedure', 'file' => '', 'static' => 'assets/competency-awareness.pdf'],
-    ['id' => 'capabilities-fleet', 'ar' => 'بيان الإمكانيات والمعدات والأسطول', 'en' => 'Capabilities, equipment and fleet sheet', 'file' => '', 'static' => 'assets/capabilities-fleet.jpg'],
 ];
 
 const DEFAULT_LINES = [
@@ -176,17 +175,18 @@ const DEFAULT_LINES = [
 ];
 
 const DEFAULT_FLEET = [
-    ['ar' => 'محطات خلط الخرسانة', 'en' => 'Batching plants', 'count' => '4'],
-    ['ar' => 'خلاطات', 'en' => 'Transit mixers', 'count' => '50'],
-    ['ar' => 'مضخات خرسانة', 'en' => 'Concrete pumps', 'count' => '5'],
-    ['ar' => 'بلكر أسمنت', 'en' => 'Cement bulkers', 'count' => '30'],
-    ['ar' => 'قلابات لنقل المواد الخام', 'en' => 'Dump trucks for aggregates', 'count' => '10'],
-    ['ar' => 'شيول (لوادر)', 'en' => 'Wheel loaders', 'count' => '4'],
-    ['ar' => 'رافعات شوكية', 'en' => 'Forklifts', 'count' => '2'],
-    ['ar' => 'مصانع ثلج', 'en' => 'Ice plants', 'count' => '2'],
-    ['ar' => 'شيلر تبريد مياه', 'en' => 'Water chillers', 'count' => '4'],
-    ['ar' => 'محطة خلط مركزية لإنتاج البلوك', 'en' => 'Central mixing plant for blocks', 'count' => '1'],
-    ['ar' => 'تانكات نقل مياه', 'en' => 'Water tankers', 'count' => '2'],
+    ['ar' => 'سنة التأسيس', 'en' => 'Year established', 'count' => '2014', 'note_ar' => '', 'note_en' => ''],
+    ['ar' => 'محطات خلط الخرسانة', 'en' => 'Batching plants', 'count' => '4', 'note_ar' => 'طاقتها 480 م³/ساعة', 'note_en' => '480 m³/h'],
+    ['ar' => 'بلكر أسمنت', 'en' => 'Cement bulkers', 'count' => '30', 'note_ar' => '', 'note_en' => ''],
+    ['ar' => 'قلابات لنقل المواد الخام (البحص)', 'en' => 'Dump trucks for aggregates', 'count' => '10', 'note_ar' => '', 'note_en' => ''],
+    ['ar' => 'مضخات خرسانة', 'en' => 'Concrete pumps', 'count' => '5', 'note_ar' => '', 'note_en' => ''],
+    ['ar' => 'خلاطات', 'en' => 'Transit mixers', 'count' => '50', 'note_ar' => '', 'note_en' => ''],
+    ['ar' => 'شيول (لوادر)', 'en' => 'Wheel loaders', 'count' => '4', 'note_ar' => '', 'note_en' => ''],
+    ['ar' => 'رافعات شوكية', 'en' => 'Forklifts', 'count' => '2', 'note_ar' => '', 'note_en' => ''],
+    ['ar' => 'مصانع ثلج', 'en' => 'Ice plants', 'count' => '2', 'note_ar' => '', 'note_en' => ''],
+    ['ar' => 'شيلر تبريد مياه', 'en' => 'Water chillers', 'count' => '4', 'note_ar' => '', 'note_en' => ''],
+    ['ar' => 'محطة خلط مركزية لإنتاج البلوك', 'en' => 'Central mixing plant for blocks', 'count' => '1', 'note_ar' => '', 'note_en' => ''],
+    ['ar' => 'تانكات لنقل المياه', 'en' => 'Water tankers', 'count' => '2', 'note_ar' => '', 'note_en' => ''],
 ];
 
 function content_get(): array

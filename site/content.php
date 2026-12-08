@@ -26,7 +26,8 @@ $fleet = [];
 if (isset(json_read('content.json', [])['fleet'])) {
     foreach ($c['fleet'] as $f) {
         if (trim((string)($f['ar'] ?? '')) === '') continue;
-        $fleet[] = ['ar' => (string)$f['ar'], 'en' => (string)($f['en'] ?? ''), 'count' => (string)($f['count'] ?? '')];
+        $fleet[] = ['ar' => (string)$f['ar'], 'en' => (string)($f['en'] ?? ''), 'count' => (string)($f['count'] ?? ''),
+            'note_ar' => (string)($f['note_ar'] ?? ''), 'note_en' => (string)($f['note_en'] ?? '')];
     }
 }
 $lines = [];

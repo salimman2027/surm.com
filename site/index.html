@@ -198,10 +198,15 @@ html[lang=en] .fact strong{font-family:'Space Grotesk',sans-serif}
 .support-col li::before{content:"";position:absolute;inset-inline-start:0;top:.55em;width:12px;height:12px;background:var(--green-light)}
 
 /* Fleet */
-.fleet{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
-.fleet-item{background:#fff;border:1px solid #E2E2DC;border-top:3px solid var(--green);padding:22px 20px;display:flex;flex-direction:column;gap:4px}
-.fleet-item strong{font-family:'Space Grotesk','IBM Plex Sans',sans-serif;font-weight:700;font-size:38px;color:var(--green);line-height:1.1}
-.fleet-item span{font-size:15px;color:var(--muted);font-weight:600}
+.fleet-wrap{overflow-x:auto;border:1px solid #DADAD3;background:#fff}
+.fleet-table{width:100%;border-collapse:collapse;font-size:16px}
+.fleet-table thead th{background:var(--green);color:#fff;font-weight:700;text-align:start;padding:14px 20px;font-size:15px}
+.fleet-table tbody th,.fleet-table td{padding:14px 20px;border-top:1px solid #ECECE6;text-align:start;vertical-align:middle}
+.fleet-table tbody th{font-weight:600;color:var(--ink);width:60%}
+.fleet-table tbody tr:nth-child(even){background:#FAFAF7}
+.fleet-table td b{font-family:'Space Grotesk','IBM Plex Sans',sans-serif;font-size:20px;color:var(--green)}
+.fleet-table td small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* Clients */
 .clients{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px}
@@ -343,11 +348,9 @@ footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:
   .policy-in{gap:28px}
   .policy-list{padding:20px}
   .policy-list ol{font-size:15px}
-  .fleet{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .fleet-item:last-child:nth-child(odd){grid-column:1/-1}
-  .fleet-item{padding:16px 14px}
-  .fleet-item strong{font-size:30px}
-  .fleet-item span{font-size:14px}
+  .fleet-table{font-size:15px}
+  .fleet-table thead th,.fleet-table tbody th,.fleet-table td{padding:12px 14px}
+  .fleet-table td b{font-size:18px}
   .clients{grid-template-columns:repeat(3,1fr);gap:8px}
   .client{height:64px;font-size:11px;text-align:center}
 
@@ -494,22 +497,29 @@ footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:
 <section id="fleet" class="sec" style="padding-bottom:48px">
   <div class="container">
     <div class="sec-head">
-      <span class="eyebrow"><span class="ar">الأسطول والمعدات</span><span class="en">Fleet &amp; equipment</span></span>
+      <span class="eyebrow"><span class="ar">بيان الإمكانيات والمعدات والأسطول</span><span class="en">Capabilities, equipment &amp; fleet</span></span>
       <h2 class="h2"><span class="ar">معدات مملوكة للشركة لتوريد بلا توقف</span><span class="en">Company-owned equipment for uninterrupted supply</span></h2>
       <p class="lead"><span class="ar">نمتلك كل المعدات اللازمة لتصنيع وتوريد الخرسانة الجاهزة، ويتولى فريق صيانة متخصص صيانتها الوقائية.</span><span class="en">We own all the equipment needed to make and deliver ready-mix concrete, maintained by a dedicated preventive-maintenance team.</span></p>
     </div>
-    <div class="fleet" id="fleetList">
-      <div class="fleet-item"><strong>4</strong><span><span class="ar">محطات خلط الخرسانة</span><span class="en">Batching plants</span></span></div>
-      <div class="fleet-item"><strong>50</strong><span><span class="ar">خلاطات</span><span class="en">Transit mixers</span></span></div>
-      <div class="fleet-item"><strong>5</strong><span><span class="ar">مضخات خرسانة</span><span class="en">Concrete pumps</span></span></div>
-      <div class="fleet-item"><strong>30</strong><span><span class="ar">بلكر أسمنت</span><span class="en">Cement bulkers</span></span></div>
-      <div class="fleet-item"><strong>10</strong><span><span class="ar">قلابات لنقل المواد الخام</span><span class="en">Dump trucks for aggregates</span></span></div>
-      <div class="fleet-item"><strong>4</strong><span><span class="ar">شيول (لوادر)</span><span class="en">Wheel loaders</span></span></div>
-      <div class="fleet-item"><strong>2</strong><span><span class="ar">رافعات شوكية</span><span class="en">Forklifts</span></span></div>
-      <div class="fleet-item"><strong>2</strong><span><span class="ar">مصانع ثلج</span><span class="en">Ice plants</span></span></div>
-      <div class="fleet-item"><strong>4</strong><span><span class="ar">شيلر تبريد مياه</span><span class="en">Water chillers</span></span></div>
-      <div class="fleet-item"><strong>1</strong><span><span class="ar">محطة خلط مركزية لإنتاج البلوك</span><span class="en">Central mixing plant for blocks</span></span></div>
-      <div class="fleet-item"><strong>2</strong><span><span class="ar">تانكات نقل مياه</span><span class="en">Water tankers</span></span></div>
+    <div class="fleet-wrap">
+      <table class="fleet-table">
+        <caption class="sr"><span class="ar">بيان الإمكانيات والمعدات والأسطول</span><span class="en">Capabilities, equipment and fleet</span></caption>
+        <thead><tr><th scope="col"><span class="ar">البند / المعدات</span><span class="en">Item / equipment</span></th><th scope="col"><span class="ar">العدد / الطاقة التشغيلية</span><span class="en">Quantity / capacity</span></th></tr></thead>
+        <tbody id="fleetList">
+        <tr><th scope="row"><span class="ar">سنة التأسيس</span><span class="en">Year established</span></th><td><b>2014</b></td></tr>
+        <tr><th scope="row"><span class="ar">محطات خلط الخرسانة</span><span class="en">Batching plants</span></th><td><b>4</b><small><span class="ar">طاقتها 480 م³/ساعة</span><span class="en">480 m³/h</span></small></td></tr>
+        <tr><th scope="row"><span class="ar">بلكر أسمنت</span><span class="en">Cement bulkers</span></th><td><b>30</b></td></tr>
+        <tr><th scope="row"><span class="ar">قلابات لنقل المواد الخام (البحص)</span><span class="en">Dump trucks for aggregates</span></th><td><b>10</b></td></tr>
+        <tr><th scope="row"><span class="ar">مضخات خرسانة</span><span class="en">Concrete pumps</span></th><td><b>5</b></td></tr>
+        <tr><th scope="row"><span class="ar">خلاطات</span><span class="en">Transit mixers</span></th><td><b>50</b></td></tr>
+        <tr><th scope="row"><span class="ar">شيول (لوادر)</span><span class="en">Wheel loaders</span></th><td><b>4</b></td></tr>
+        <tr><th scope="row"><span class="ar">رافعات شوكية</span><span class="en">Forklifts</span></th><td><b>2</b></td></tr>
+        <tr><th scope="row"><span class="ar">مصانع ثلج</span><span class="en">Ice plants</span></th><td><b>2</b></td></tr>
+        <tr><th scope="row"><span class="ar">شيلر تبريد مياه</span><span class="en">Water chillers</span></th><td><b>4</b></td></tr>
+        <tr><th scope="row"><span class="ar">محطة خلط مركزية لإنتاج البلوك</span><span class="en">Central mixing plant for blocks</span></th><td><b>1</b></td></tr>
+        <tr><th scope="row"><span class="ar">تانكات لنقل المياه</span><span class="en">Water tankers</span></th><td><b>2</b></td></tr>
+        </tbody>
+      </table>
     </div>
   </div>
 </section>
@@ -618,11 +628,6 @@ footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:
       <a class="doc" href="assets/competency-awareness.pdf" target="_blank" rel="noopener">
         <span class="doc-ico" aria-hidden="true">PDF</span>
         <span class="doc-t"><span class="ar">إجراء الكفاءة والتواصل والتوعية</span><span class="en">Competency, communication and awareness procedure</span></span>
-        <span class="doc-a"><span class="ar">عرض ←</span><span class="en">View →</span></span>
-      </a>
-      <a class="doc" href="assets/capabilities-fleet.jpg" target="_blank" rel="noopener">
-        <span class="doc-ico img" aria-hidden="true">IMG</span>
-        <span class="doc-t"><span class="ar">بيان الإمكانيات والمعدات والأسطول</span><span class="en">Capabilities, equipment and fleet sheet</span></span>
         <span class="doc-a"><span class="ar">عرض ←</span><span class="en">View →</span></span>
       </a>
     </div>
@@ -923,14 +928,21 @@ fetch('content.php', { cache: 'no-store' })
     $('documents').hidden = !dl.children.length;
     const fleet = d.fleet || [];
     if (fleet.length) {
-      const fl = $('fleetList');
-      fl.textContent = '';
+      const tb = $('fleetList');
+      tb.textContent = '';
+      const pair = (tag, ar, en) => {
+        const el = document.createElement(tag);
+        const a = document.createElement('span'); a.className = 'ar'; a.textContent = ar;
+        const e = document.createElement('span'); e.className = 'en'; e.textContent = en || ar;
+        el.append(a, e); return el;
+      };
       fleet.forEach(it => {
-        const div = document.createElement('div'); div.className = 'fleet-item';
-        const n = document.createElement('strong'); n.textContent = it.count || ''; div.appendChild(n);
-        const sp = document.createElement('span');
-        [['ar', it.ar], ['en', it.en || it.ar]].forEach(([lg, t]) => { const x = document.createElement('span'); x.className = lg; x.textContent = t || ''; sp.appendChild(x); });
-        div.appendChild(sp); fl.appendChild(div);
+        const tr = document.createElement('tr');
+        const th = pair('th', it.ar, it.en); th.scope = 'row';
+        const td = document.createElement('td');
+        const b = document.createElement('b'); b.textContent = it.count || '—'; td.appendChild(b);
+        if (it.note_ar || it.note_en) td.appendChild(pair('small', it.note_ar || it.note_en, it.note_en || it.note_ar));
+        tr.append(th, td); tb.appendChild(tr);
       });
     }
     const certs = d.certificates || [];

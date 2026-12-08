@@ -332,7 +332,8 @@ if ($action !== '') {
         foreach ((array)($_POST['fleet'] ?? []) as $r) {
             $ar = clean_text($r['ar'] ?? '', 60);
             if ($ar === '') continue;
-            $rows[] = ['ar' => $ar, 'en' => clean_text($r['en'] ?? '', 60), 'count' => clean_text($r['count'] ?? '', 12)];
+            $rows[] = ['ar' => $ar, 'en' => clean_text($r['en'] ?? '', 60), 'count' => clean_text($r['count'] ?? '', 20),
+                'note_ar' => clean_text($r['note_ar'] ?? '', 80), 'note_en' => clean_text($r['note_en'] ?? '', 80)];
         }
         json_update('content.json', [], function ($c) use ($rows) { $c = (array)$c; $c['fleet'] = $rows; return $c; });
         flash('تم حفظ جدول المعدات.');
@@ -716,7 +717,7 @@ render_head('لوحة التحكم');
   </section>
 
   <section class="card" id="fleet">
-    <h2>الأسطول والمعدات</h2>
+    <h2>الإمكانيات والمعدات والأسطول (جدول)</h2>
     <p class="muted small">عدّل أي بند، أو احذفه بزر "حذف"، أو أضف بنداً جديداً، ثم اضغط "حفظ المعدات".</p>
     <form method="post" class="fleet-form" id="fleetForm">
       <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
@@ -726,7 +727,9 @@ render_head('لوحة التحكم');
         <div class="fleet-row">
           <label>البند (عربي)<input name="fleet[<?= $i ?>][ar]" value="<?= h($f['ar'] ?? '') ?>" required></label>
           <label>Item (English)<input name="fleet[<?= $i ?>][en]" value="<?= h($f['en'] ?? '') ?>" dir="ltr"></label>
-          <label class="cnt">العدد<input name="fleet[<?= $i ?>][count]" value="<?= h($f['count'] ?? '') ?>" dir="ltr" inputmode="numeric"></label>
+          <label class="cnt">العدد / الطاقة<input name="fleet[<?= $i ?>][count]" value="<?= h($f['count'] ?? '') ?>" dir="ltr"></label>
+          <label class="note">ملاحظة (عربي، اختياري)<input name="fleet[<?= $i ?>][note_ar]" value="<?= h($f['note_ar'] ?? '') ?>" placeholder="مثال: طاقتها 480 م³/ساعة"></label>
+          <label class="note">Note (English, optional)<input name="fleet[<?= $i ?>][note_en]" value="<?= h($f['note_en'] ?? '') ?>" dir="ltr" placeholder="e.g. 480 m³/h"></label>
           <button type="button" class="btn small danger del" onclick="this.closest('.fleet-row').remove()">حذف</button>
         </div>
       <?php endforeach; ?>
@@ -735,7 +738,9 @@ render_head('لوحة التحكم');
         <div class="fleet-row">
           <label>البند (عربي)<input name="fleet[__i__][ar]" required></label>
           <label>Item (English)<input name="fleet[__i__][en]" dir="ltr"></label>
-          <label class="cnt">العدد<input name="fleet[__i__][count]" dir="ltr" inputmode="numeric"></label>
+          <label class="cnt">العدد / الطاقة<input name="fleet[__i__][count]" dir="ltr"></label>
+          <label class="note">ملاحظة (عربي، اختياري)<input name="fleet[__i__][note_ar]" placeholder="مثال: طاقتها 480 م³/ساعة"></label>
+          <label class="note">Note (English, optional)<input name="fleet[__i__][note_en]" dir="ltr" placeholder="e.g. 480 m³/h"></label>
           <button type="button" class="btn small danger del" onclick="this.closest('.fleet-row').remove()">حذف</button>
         </div>
       </template>
@@ -978,6 +983,8 @@ details.add summary{cursor:pointer;color:var(--green);font-weight:600;padding:8p
 .fleet-row input{min-width:0;width:100%;box-sizing:border-box;padding:9px 10px}
 .fleet-row label{min-width:0}
 .fleet-row .del{min-height:44px}
+#fleetRows .fleet-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 140px auto}
+@media (max-width:640px){#fleetRows .fleet-row{grid-template-columns:minmax(0,1fr) auto}#fleetRows .fleet-row label.note{grid-column:1/-1}}
 .line-row{grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) 100px 110px auto auto}
 @media (max-width:640px){.fleet-row,.line-row{grid-template-columns:minmax(0,1fr) auto}.line-row label.cnt{grid-column:1/-1}.fleet-row label:nth-child(1),.fleet-row label:nth-child(2){grid-column:1/-1}}
 @media (max-width:640px){.top-in{gap:8px}.brand{flex:1}.tabs{order:3;flex-basis:100%;flex-wrap:nowrap;overflow-x:auto}.tabs a{white-space:nowrap}}
