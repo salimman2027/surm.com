@@ -1,5 +1,5 @@
 name: Deploy to GoDaddy (FTP)
-# Runs on every push that changes site/ (or manually: Actions tab → Run workflow).
+# Runs on every push that changes site/ (or manually from the Actions tab → Run workflow).
 
 on:
   push:
