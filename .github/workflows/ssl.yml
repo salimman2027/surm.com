@@ -93,12 +93,19 @@ jobs:
         run: |
           STAGING=""
           [ "${{ inputs.staging }}" = "true" ] && STAGING="--staging"
-          sudo -E certbot certonly $STAGING --non-interactive --agree-tos \
+          if ! sudo -E certbot certonly $STAGING --non-interactive --agree-tos \
             --register-unsafely-without-email \
             --manual --preferred-challenges http \
             --manual-auth-hook "$GITHUB_WORKSPACE/hooks/auth.sh" \
             --manual-cleanup-hook "$GITHUB_WORKSPACE/hooks/cleanup.sh" \
-            --cert-name site $DOMAINS
+            --cert-name site $DOMAINS > /tmp/certbot.out 2>&1; then
+            cat /tmp/certbot.out
+            # Show the important lines as annotations (visible without opening the log)
+            grep -iE 'error|detail|hook|fail|denied|refused|timed out|not reachable|530|550|554' /tmp/certbot.out \
+              | grep -v '^Saving debug log' | tail -9 | while IFS= read -r l; do echo "::error::${l:0:300}"; done
+            exit 1
+          fi
+          cat /tmp/certbot.out
           sudo cp -L /etc/letsencrypt/live/site/cert.pem /etc/letsencrypt/live/site/privkey.pem /etc/letsencrypt/live/site/chain.pem .
           sudo chown "$USER" cert.pem privkey.pem chain.pem
           openssl x509 -in cert.pem -noout -subject -enddate -ext subjectAltName
