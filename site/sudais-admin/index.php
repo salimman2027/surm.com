@@ -704,7 +704,7 @@ render_head('لوحة التحكم');
           <div class="grid2">
           <?php foreach ($items as $k => [$label, $ph]):
               $ltr = in_array($k, ['phone', 'whatsapp', 'email', 'cr', 'year', 'capacity', 'line1_plants', 'line1_capacity', 'line2_plants', 'line2_capacity'], true) || substr($k, -3) === '_en'; ?>
-            <label><?= h($label) ?><input name="c[<?= h($k) ?>]" value="<?= h($c['fields'][$k] ?? '') ?>" placeholder="<?= h('مثال: ' . $ph) ?>"<?= $ltr ? ' dir="ltr"' : '' ?>></label>
+            <label><?= h($label) ?><input name="c[<?= h($k) ?>]" value="<?= h(($c['fields'][$k] ?? '') !== '' ? $c['fields'][$k] : (CONTENT_DEFAULTS[$k] ?? '')) ?>" placeholder="<?= h('مثال: ' . $ph) ?>"<?= $ltr ? ' dir="ltr"' : '' ?>></label>
           <?php endforeach; ?>
           </div>
         </fieldset>

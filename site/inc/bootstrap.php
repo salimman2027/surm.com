@@ -361,16 +361,23 @@ function clean_text($s, int $max): string
 
 const CONTENT_FIELDS = [
     // key => [label, group, placeholder]
-    'year'           => ['سنة التأسيس', 'عام', '2005'],
-    'capacity'       => ['الطاقة الإنتاجية الإجمالية (م³/ساعة)', 'عام', '240'],
+    'year'           => ['سنة التأسيس', 'عام', '2014'],
+    'capacity'       => ['الطاقة الإنتاجية الإجمالية (م³/ساعة)', 'عام', '480'],
     'phone'          => ['رقم الهاتف', 'تواصل', '+966 11 000 0000'],
-    'whatsapp'       => ['رقم الواتساب', 'تواصل', '9665XXXXXXXX'],
+    'whatsapp'       => ['رقم الواتساب', 'تواصل', '05XXXXXXXX'],
     'email'          => ['البريد الإلكتروني', 'تواصل', 'info@surmx.co'],
     'cr'             => ['رقم السجل التجاري', 'تواصل', '1010XXXXXX'],
-    'plant1_ar'      => ['عنوان المحطة 1 (عربي)', 'تواصل', 'حي المشاعل، الرياض'],
-    'plant1_en'      => ['عنوان المحطة 1 (English)', 'تواصل', 'Almashael, Riyadh'],
-    'plant2_ar'      => ['عنوان المحطة 2 (عربي)', 'تواصل', 'حي الخير، الرياض'],
-    'plant2_en'      => ['عنوان المحطة 2 (English)', 'تواصل', 'Alkhair, Riyadh'],
+    'plant1_ar'      => ['عنوان محطة المشاعل (عربي)', 'تواصل', 'حي المشاعل، الرياض'],
+    'plant1_en'      => ['عنوان محطة المشاعل (English)', 'تواصل', 'Almashael district, Riyadh'],
+    'plant2_ar'      => ['عنوان محطة الخير (عربي)', 'تواصل', 'حي الخير، الرياض'],
+    'plant2_en'      => ['عنوان محطة الخير (English)', 'تواصل', 'Alkhair district, Riyadh'],
+];
+
+/** What the site shows when a field was never saved; the admin form starts from these. */
+const CONTENT_DEFAULTS = [
+    'year' => '2014', 'capacity' => '480',
+    'plant1_ar' => 'حي المشاعل، الرياض', 'plant1_en' => 'Almashael district, Riyadh',
+    'plant2_ar' => 'حي الخير، الرياض', 'plant2_en' => 'Alkhair district, Riyadh',
 ];
 
 const DEFAULT_CERTIFICATES = [
