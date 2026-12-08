@@ -12,7 +12,7 @@ ok(){ echo "PASS: $1"; }; bad(){ echo "::error::FAIL: $1"; fails=$((fails+1)); }
 mkdir -p "$W/sess"
 start(){ (cd "$ROOT" && php -d session.save_path="$W/sess" -d display_errors=0 -d log_errors=1 -d error_log="$W/php-errors.log" -S 127.0.0.1:8098 >"$W/php.log" 2>&1 &) ; sleep 1; }
 stop(){ pkill -f "127.0.0.1:8098" || true; sleep 1; }
-csrf(){ curl -s -b "$J" -c "$J" "$B/sudais-admin/$1" | grep -o 'name="csrf" value="[a-f0-9]*"' | head -1 | sed 's/.*value="//;s/"//'; }
+csrf(){ curl -s -b "$J" -c "$J" "$B/sudais-admin/${1:-}" | grep -o 'name="csrf" value="[a-f0-9]*"' | head -1 | sed 's/.*value="//;s/"//'; }
 login(){
   rm -f "$J"; T=$(csrf)
   curl -s -b "$J" -c "$J" -o /dev/null -d action=login -d csrf="$T" -d user=tester -d pass=TestPass12345 "$B/sudais-admin/"
