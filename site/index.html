@@ -177,6 +177,17 @@ html[lang=en] .fact strong{font-family:'Space Grotesk',sans-serif}
 .policy-list li::marker{color:var(--green);font-weight:700}
 .policy-sign{margin-top:16px;font-size:14px;color:var(--muted)}
 
+/* Documents */
+.docs-sec{background:#fff;border-top:1px solid #E4E4DE}
+.docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.doc{display:flex;align-items:center;gap:14px;padding:16px 18px;border:1px solid #E2E2DC;background:var(--paper);text-decoration:none;color:var(--ink);min-height:72px;transition:border-color .15s,background .15s}
+.doc:hover{border-color:var(--green);background:#fff;color:var(--ink)}
+.doc-ico{flex:0 0 46px;height:46px;display:grid;place-items:center;background:var(--green);color:#fff;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:13px}
+.doc-ico.cert{background:var(--orange);color:var(--ink)}
+.doc-ico.img{background:var(--ink)}
+.doc-t{flex:1;font-weight:600;font-size:16px;line-height:1.4}
+.doc-a{font-size:14px;color:var(--green);font-weight:600;white-space:nowrap}
+
 /* Support */
 .support{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
 .support-col{background:#fff;padding:28px;border-top:4px solid var(--green)}
@@ -369,6 +380,7 @@ footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:
         <li><a href="#quality"><span class="ar">الجودة</span><span class="en">Quality</span></a></li>
         <li><a href="#calc"><span class="ar">حاسبة الكمية</span><span class="en">Calculator</span></a></li>
         <li data-profile hidden><a href="profile.php" target="_blank" rel="noopener"><span class="ar">الملف التعريفي</span><span class="en">Company profile</span></a></li>
+        <li><a href="#documents"><span class="ar">المستندات</span><span class="en">Documents</span></a></li>
         <li><a href="#support"><span class="ar">الدعم</span><span class="en">Support</span></a></li>
         <li><a href="#contact"><span class="ar">تواصل معنا</span><span class="en">Contact</span></a></li>
       </ul>
@@ -580,6 +592,23 @@ footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:
     </div>
   </div>
 </section>
+
+<section id="documents" class="sec docs-sec">
+  <div class="container">
+    <div class="sec-head">
+      <span class="eyebrow"><span class="ar">مستندات الشركة</span><span class="en">Company documents</span></span>
+      <h2 class="h2"><span class="ar">الملف التعريفي والشهادات والسياسات</span><span class="en">Profile, certificates and policies</span></h2>
+    </div>
+    <div class="docs" id="docsList">
+      <a class="doc" href="assets/quality-policy.pdf" target="_blank" rel="noopener">
+        <span class="doc-ico" aria-hidden="true">PDF</span>
+        <span class="doc-t"><span class="ar">سياسة الجودة</span><span class="en">Quality policy</span></span>
+        <span class="doc-a"><span class="ar">عرض ←</span><span class="en">View →</span></span>
+      </a>
+    </div>
+  </div>
+</section>
+
 
 
 
@@ -850,6 +879,28 @@ fetch('content.php', { cache: 'no-store' })
       });
       box.hidden = !(d.lines || []).length;
     }
+    const docs = d.documents || [];
+    const dl = $('docsList');
+    if (docs.length) {
+      dl.textContent = '';
+      docs.forEach(doc => {
+        const a = document.createElement('a');
+        a.className = 'doc'; a.href = doc.url; a.target = '_blank'; a.rel = 'noopener';
+        const ico = document.createElement('span');
+        ico.setAttribute('aria-hidden', 'true');
+        const ext = (doc.ext || '').toLowerCase();
+        ico.className = 'doc-ico' + (ext === 'cert' ? ' cert' : (ext && ext !== 'pdf' ? ' img' : ''));
+        ico.textContent = ext === 'cert' ? 'ISO' : (ext && ext !== 'pdf' ? 'IMG' : 'PDF');
+        const t = document.createElement('span'); t.className = 'doc-t';
+        const ta = document.createElement('span'); ta.className = 'ar'; ta.textContent = doc.ar;
+        const te = document.createElement('span'); te.className = 'en'; te.textContent = doc.en || doc.ar;
+        t.append(ta, te);
+        const act = document.createElement('span'); act.className = 'doc-a';
+        act.innerHTML = '<span class="ar">عرض ←</span><span class="en">View →</span>';
+        a.append(ico, t, act); dl.appendChild(a);
+      });
+    }
+    $('documents').hidden = !dl.children.length;
     const fleet = d.fleet || [];
     if (fleet.length) {
       const fl = $('fleetList');

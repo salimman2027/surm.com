@@ -382,6 +382,45 @@ if ($action !== '') {
         go('tab=content#clients');
     }
 
+    if (in_array($action, ['doc_save', 'doc_delete', 'doc_move'], true)) {
+        $id = (string)($_POST['id'] ?? '');
+        $file = null;
+        if ($action === 'doc_save' && !empty($_FILES['file']['name'])) {
+            [$file, $err] = store_upload($_FILES['file'], 'docs', ['pdf', 'png', 'jpg', 'webp'], 25 * 1024 * 1024);
+            if ($err) { flash($err, 'err'); go('tab=content#docs'); }
+        }
+        $ar = clean_text($_POST['ar'] ?? '', 120);
+        $en = clean_text($_POST['en'] ?? '', 120);
+        if ($action === 'doc_save' && $ar === '') { flash('اسم المستند مطلوب.', 'err'); go('tab=content#docs'); }
+        if ($action === 'doc_save' && $id === '' && !$file) { flash('اختر ملف المستند (PDF أو صورة).', 'err'); go('tab=content#docs'); }
+        $current = content_get()['documents'];
+        $dir = ($_POST['dir'] ?? '') === 'up' ? -1 : 1;
+        json_update('content.json', [], function ($c) use ($current, $id, $action, $ar, $en, $file, $dir) {
+            $c = (array)$c; $list = array_values($current); $found = false;
+            foreach ($list as $i => $d) {
+                if (($d['id'] ?? '') !== $id) continue;
+                $found = true;
+                if ($action === 'doc_delete') {
+                    if (!empty($d['file'])) @unlink(media_dir('docs') . '/' . basename($d['file']));
+                    array_splice($list, $i, 1);
+                } elseif ($action === 'doc_move') {
+                    if (isset($list[$i + $dir])) { [$list[$i], $list[$i + $dir]] = [$list[$i + $dir], $list[$i]]; }
+                } else {
+                    if ($file && !empty($d['file'])) @unlink(media_dir('docs') . '/' . basename($d['file']));
+                    $list[$i]['ar'] = $ar; $list[$i]['en'] = $en;
+                    if ($file) { $list[$i]['file'] = $file; $list[$i]['static'] = ''; }
+                }
+                break;
+            }
+            if (!$found && $action === 'doc_save') {
+                $list[] = ['id' => bin2hex(random_bytes(5)), 'ar' => $ar, 'en' => $en, 'file' => $file, 'static' => ''];
+            }
+            $c['documents'] = $list; return $c;
+        });
+        flash($action === 'doc_delete' ? 'تم حذف المستند.' : ($action === 'doc_move' ? 'تم تغيير الترتيب.' : 'تم حفظ المستند.'));
+        go('tab=content#docs');
+    }
+
     if ($action === 'cert_save' || $action === 'cert_delete') {
         $id = (string)($_POST['id'] ?? '');
         $title = clean_text($_POST['title'] ?? '', 80);
@@ -608,6 +647,7 @@ render_head('لوحة التحكم');
 ?>
   <h1>محتوى الموقع</h1>
   <p class="muted">التغييرات تظهر على الموقع خلال دقيقة. الخانات الفارغة تبقى كما هي على الموقع.</p>
+  <nav class="jump"><a href="#fields">البيانات</a><a href="#lines">خطوط الإنتاج</a><a href="#fleet">المعدات</a><a href="#docs">المستندات</a><a href="#certs">الشهادات</a><a href="#clients">العملاء</a></nav>
 
   <section class="card" id="fields">
     <h2>البيانات الأساسية</h2>
@@ -718,6 +758,42 @@ render_head('لوحة التحكم');
     </form>
   </section>
 
+  <section class="card" id="docs">
+    <h2>مستندات الشركة</h2>
+    <p class="muted small">تظهر في قسم "مستندات الشركة" على الموقع. الملف التعريفي وملفات الشهادات تُضاف للقسم تلقائياً. PDF أو صورة، حتى 25 MB.</p>
+    <?php foreach ($c['documents'] as $i => $d): $url = document_url($d); ?>
+      <form method="post" enctype="multipart/form-data" class="cert">
+        <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+        <input type="hidden" name="id" value="<?= h($d['id'] ?? '') ?>">
+        <input type="hidden" name="dir" value="down">
+        <div class="grid2">
+          <label>اسم المستند (عربي)<input name="ar" value="<?= h($d['ar'] ?? '') ?>" required></label>
+          <label>Document name (English)<input name="en" value="<?= h($d['en'] ?? '') ?>" dir="ltr"></label>
+          <label>تغيير الملف (اختياري)<input type="file" name="file" accept=".pdf,image/png,image/jpeg,image/webp"></label>
+        </div>
+        <div class="row">
+          <?php if ($url): ?><a href="../<?= h($url) ?>" target="_blank" rel="noopener">الملف الحالي</a><?php else: ?><span class="muted small">لا يوجد ملف — لن يظهر على الموقع</span><?php endif; ?>
+          <button name="action" value="doc_save" class="btn small">حفظ</button>
+          <?php if ($i > 0): ?><button name="action" value="doc_move" class="btn small ghost" formnovalidate onclick="this.form.dir.value='up'">↑ تقديم</button><?php endif; ?>
+          <button name="action" value="doc_delete" class="btn small danger" formnovalidate onclick="return confirm('حذف هذا المستند من الموقع؟')">حذف</button>
+        </div>
+      </form>
+    <?php endforeach; ?>
+    <div class="add-box">
+      <h3>+ إضافة مستند جديد</h3>
+      <form method="post" enctype="multipart/form-data" class="cert">
+        <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+        <input type="hidden" name="id" value="">
+        <div class="grid2">
+          <label>اسم المستند (عربي)<input name="ar" required placeholder="مثال: شهادة الغرفة التجارية"></label>
+          <label>Document name (English)<input name="en" dir="ltr" placeholder="e.g. Chamber of Commerce certificate"></label>
+          <label>الملف (PDF أو صورة)<input type="file" name="file" accept=".pdf,image/png,image/jpeg,image/webp" required></label>
+        </div>
+        <button name="action" value="doc_save" class="btn">رفع وإضافة</button>
+      </form>
+    </div>
+  </section>
+
   <section class="card" id="certs">
     <h2>شهادات ISO والاعتمادات</h2>
     <p class="muted small">تقدر ترفع صورة أو PDF لكل شهادة، فيظهر زر "عرض الشهادة" على الموقع.</p>
@@ -741,20 +817,20 @@ render_head('لوحة التحكم');
         </div>
       </form>
     <?php endforeach; ?>
-    <details class="add">
-      <summary>+ إضافة شهادة جديدة</summary>
+    <div class="add-box">
+      <h3>+ إضافة شهادة جديدة</h3>
       <form method="post" enctype="multipart/form-data" class="cert">
         <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
         <input type="hidden" name="id" value="">
         <div class="grid2">
           <label>اسم الشهادة<input name="title" dir="ltr" required placeholder="SASO / Quality Mark"></label>
-          <label>ملف الشهادة (اختياري)<input type="file" name="file" accept=".pdf,image/png,image/jpeg,image/webp"></label>
+          <label>ملف الشهادة (PDF أو صورة)<input type="file" name="file" accept=".pdf,image/png,image/jpeg,image/webp"></label>
           <label>الوصف (عربي)<input name="desc_ar"></label>
           <label>الوصف (English)<input name="desc_en" dir="ltr"></label>
         </div>
-        <button name="action" value="cert_save" class="btn small">إضافة</button>
+        <button name="action" value="cert_save" class="btn">رفع وإضافة الشهادة</button>
       </form>
-    </details>
+    </div>
   </section>
 
   <section class="card" id="clients">
@@ -891,6 +967,10 @@ details.add summary{cursor:pointer;color:var(--green);font-weight:600;padding:8p
 .logos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:16px}
 .logo-item{border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px;align-items:center}
 .logo-item img{width:100%;height:70px;object-fit:contain}
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.jump a{background:#fff;border:1px solid var(--line);border-radius:20px;padding:6px 14px;text-decoration:none;font-size:14px;color:var(--ink)}
+.add-box{border:2px dashed #BFD9C5;background:#F5FAF6;border-radius:10px;padding:14px;margin-top:6px}
+.add-box h3{font-size:16px;margin:0 0 10px;color:var(--green)}
+.add-box .cert{border:0;padding:0;margin:0}
 .fleet-form{display:flex;flex-direction:column;gap:10px}
 #fleetRows{display:flex;flex-direction:column;gap:10px}
 .fleet-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1.4fr) 90px auto;gap:10px;align-items:end;border:1px solid var(--line);border-radius:8px;padding:12px}

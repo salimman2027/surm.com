@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/inc/bootstrap.php';
 
-$kind = ($_GET['k'] ?? '') === 'certs' ? 'certs' : 'clients';
+$kind = in_array($_GET['k'] ?? '', ['certs', 'docs'], true) ? $_GET['k'] : 'clients';
 $file = basename((string)($_GET['f'] ?? ''));
 $types = ['png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'webp' => 'image/webp', 'gif' => 'image/gif', 'pdf' => 'application/pdf'];
 $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));

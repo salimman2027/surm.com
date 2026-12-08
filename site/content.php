@@ -37,5 +37,20 @@ if (isset(json_read('content.json', [])['lines'])) {
             'capacity' => (string)($l['capacity'] ?? ''), 'lab' => !empty($l['lab'])];
     }
 }
+$documents = [];
+$pinfo = profile_info();
+if ($pinfo) {
+    $documents[] = ['ar' => 'الملف التعريفي للشركة', 'en' => 'Company profile', 'url' => 'profile.php', 'ext' => 'pdf'];
+}
+foreach ($c['documents'] as $d) {
+    $url = document_url($d);
+    if ($url === '' || trim((string)($d['ar'] ?? '')) === '') continue;
+    $documents[] = ['ar' => (string)$d['ar'], 'en' => (string)($d['en'] ?? ''), 'url' => $url,
+        'ext' => strtolower(pathinfo(parse_url($url, PHP_URL_PATH) === 'media.php' ? (string)$d['file'] : $url, PATHINFO_EXTENSION))];
+}
+foreach ($certs as $ct) {
+    if ($ct['url'] === '') continue;
+    $documents[] = ['ar' => 'شهادة ' . $ct['title'], 'en' => $ct['title'] . ' certificate', 'url' => $ct['url'], 'ext' => 'cert'];
+}
 header('Cache-Control: public, max-age=60');
-json_out(['content' => $fields, 'clients' => $clients, 'certificates' => $certs, 'fleet' => $fleet, 'lines' => $lines, 'linesSet' => isset(json_read('content.json', [])['lines'])]);
+json_out(['content' => $fields, 'clients' => $clients, 'certificates' => $certs, 'fleet' => $fleet, 'lines' => $lines, 'linesSet' => isset(json_read('content.json', [])['lines']), 'documents' => $documents]);

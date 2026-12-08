@@ -162,6 +162,10 @@ const DEFAULT_CERTIFICATES = [
     ['title' => 'ISO 45001:2018', 'desc_ar' => 'الصحة والسلامة المهنية — حماية موظفينا ومقاولينا وزوارنا.', 'desc_en' => 'OH&S — protecting our employees, contractors and visitors.'],
 ];
 
+const DEFAULT_DOCUMENTS = [
+    ['id' => 'quality-policy', 'ar' => 'سياسة الجودة', 'en' => 'Quality policy', 'file' => '', 'static' => 'assets/quality-policy.pdf'],
+];
+
 const DEFAULT_LINES = [
     ['ar' => 'المشاعل', 'en' => 'Almashael', 'plants' => '', 'capacity' => '', 'lab' => true],
     ['ar' => 'الخير', 'en' => 'Alkhair', 'plants' => '', 'capacity' => '', 'lab' => true],
@@ -190,6 +194,9 @@ function content_get(): array
     if (!isset($c['certificates']) || !is_array($c['certificates'])) {
         $c['certificates'] = array_map(fn($x) => $x + ['id' => substr(md5($x['title']), 0, 10), 'file' => ''], DEFAULT_CERTIFICATES);
     }
+    if (!isset($c['documents']) || !is_array($c['documents'])) {
+        $c['documents'] = DEFAULT_DOCUMENTS;
+    }
     if (!isset($c['lines']) || !is_array($c['lines'])) {
         $c['lines'] = DEFAULT_LINES;
     }
@@ -201,7 +208,7 @@ function content_get(): array
 
 function media_dir(string $kind): string
 {
-    $d = data_dir() . '/uploads/' . ($kind === 'certs' ? 'certs' : 'clients');
+    $d = data_dir() . '/uploads/' . (in_array($kind, ['certs', 'docs'], true) ? $kind : 'clients');
     if (!is_dir($d)) @mkdir($d, 0750, true);
     return $d;
 }
@@ -209,5 +216,17 @@ function media_dir(string $kind): string
 /** Public URL of an uploaded logo/certificate (relative to the site root). */
 function media_url(string $kind, string $file): string
 {
-    return 'media.php?k=' . ($kind === 'certs' ? 'certs' : 'clients') . '&f=' . rawurlencode(basename($file));
+    return 'media.php?k=' . (in_array($kind, ['certs', 'docs'], true) ? $kind : 'clients') . '&f=' . rawurlencode(basename($file));
+}
+
+/** URL of a company document (uploaded file, or a file shipped with the site). */
+function document_url(array $d): string
+{
+    if (!empty($d['file']) && is_file(media_dir('docs') . '/' . basename($d['file']))) {
+        return media_url('docs', $d['file']);
+    }
+    if (!empty($d['static']) && preg_match('#^assets/[A-Za-z0-9._-]+$#', $d['static']) && is_file(dirname(__DIR__) . '/' . $d['static'])) {
+        return $d['static'];
+    }
+    return '';
 }
