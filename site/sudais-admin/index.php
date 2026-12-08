@@ -144,7 +144,7 @@ if (!$admin) {
         <input type="hidden" name="action" value="setup">
         <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
         <label>كود الإعداد<input name="code" required autocomplete="off" dir="ltr" placeholder="XXXX-XXXX-XXXX"></label>
-        <label>اسم المستخدم<input name="user" required autocomplete="username" dir="ltr"></label>
+        <label>اسم المستخدم<input name="user" required autocomplete="username" dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
         <label>كلمة المرور (١٠ أحرف على الأقل)<input type="password" name="pass" required minlength="10" autocomplete="new-password" dir="ltr"></label>
         <label>تأكيد كلمة المرور<input type="password" name="pass2" required minlength="10" autocomplete="new-password" dir="ltr"></label>
         <button class="btn">إنشاء الحساب</button>
@@ -170,14 +170,49 @@ if (empty($_SESSION['admin'])) {
     $recent = array_filter((array)($fails[$key] ?? []), fn($t) => $t > time() - 900);
     $locked = count($recent) >= 5;
 
+    // Forgotten username/password: reset them with the one-time setup code.
+    if ($action === 'reset') {
+        check_csrf();
+        $code = strtoupper(trim((string)($_POST['code'] ?? '')));
+        $user = clean_text($_POST['user'] ?? '', 60);
+        $pass = (string)($_POST['pass'] ?? '');
+        $pass2 = (string)($_POST['pass2'] ?? '');
+        if ($locked) {
+            $error = 'محاولات كثيرة. حاول مرة أخرى بعد ١٥ دقيقة.';
+        } elseif (!password_verify($code, SETUP_CODE_HASH)) {
+            json_update('login_fail.json', [], function ($f) use ($key) {
+                $f = is_array($f) ? $f : [];
+                $f[$key][] = time();
+                return $f;
+            });
+            sleep(1);
+            $error = 'كود الإعداد غير صحيح.';
+        } elseif ($user === '' || mb_strlen($pass) < 10) {
+            $error = 'اسم المستخدم مطلوب، وكلمة المرور ١٠ أحرف على الأقل.';
+        } elseif ($pass !== $pass2) {
+            $error = 'كلمتا المرور غير متطابقتين.';
+        } else {
+            json_update('admin.json', null, fn($a) => array_merge((array)$a, [
+                'user' => $user,
+                'hash' => password_hash($pass, PASSWORD_DEFAULT),
+                'reset' => gmdate('c'),
+            ]));
+            json_update('login_fail.json', [], function ($f) use ($key) { unset($f[$key]); return $f; });
+            session_regenerate_id(true);
+            $_SESSION['admin'] = $user;
+            flash('تم تعيين اسم المستخدم وكلمة المرور الجديدة.');
+            go();
+        }
+    }
+
     if ($action === 'login') {
         check_csrf();
         if ($locked) {
             $error = 'محاولات كثيرة. حاول مرة أخرى بعد ١٥ دقيقة.';
         } else {
-            $user = (string)($_POST['user'] ?? '');
+            $user = trim((string)($_POST['user'] ?? ''));
             $pass = (string)($_POST['pass'] ?? '');
-            if (hash_equals($admin['user'], $user) && password_verify($pass, $admin['hash'])) {
+            if (strcasecmp((string)$admin['user'], $user) === 0 && password_verify($pass, $admin['hash'])) {
                 json_update('login_fail.json', [], function ($f) use ($key) { unset($f[$key]); return $f; });
                 session_regenerate_id(true);
                 $_SESSION['admin'] = $admin['user'];
@@ -193,17 +228,35 @@ if (empty($_SESSION['admin'])) {
             $error = 'اسم المستخدم أو كلمة المرور غير صحيحة.';
         }
     }
+    $showReset = isset($_GET['reset']) || $action === 'reset';
     render_head('تسجيل الدخول');
-    ?>
+    if ($showReset): ?>
+    <main class="auth">
+      <form method="post" class="card" action="./?reset=1">
+        <h1>استعادة الدخول</h1>
+        <p class="muted">اكتب كود الإعداد، ثم اختر اسم مستخدم وكلمة مرور جديدة.</p>
+        <?php if ($error): ?><p class="alert err"><?= h($error) ?></p><?php endif; ?>
+        <input type="hidden" name="action" value="reset">
+        <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+        <label>كود الإعداد<input name="code" required autocomplete="off" dir="ltr" placeholder="XXXX-XXXX-XXXX"></label>
+        <label>اسم المستخدم الجديد<input name="user" required autocomplete="username" dir="ltr" autocapitalize="none"></label>
+        <label>كلمة المرور الجديدة (١٠ أحرف على الأقل)<input type="password" name="pass" required minlength="10" autocomplete="new-password" dir="ltr"></label>
+        <label>تأكيد كلمة المرور<input type="password" name="pass2" required minlength="10" autocomplete="new-password" dir="ltr"></label>
+        <button class="btn">حفظ والدخول</button>
+        <p class="muted" style="text-align:center;margin-top:14px"><a href="./">رجوع لتسجيل الدخول</a></p>
+      </form>
+    </main>
+    <?php render_foot(); exit; endif; ?>
     <main class="auth">
       <form method="post" class="card">
         <h1>لوحة التحكم</h1>
         <?php if ($error): ?><p class="alert err"><?= h($error) ?></p><?php endif; ?>
         <input type="hidden" name="action" value="login">
         <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
-        <label>اسم المستخدم<input name="user" required autocomplete="username" dir="ltr"></label>
+        <label>اسم المستخدم<input name="user" required autocomplete="username" dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
         <label>كلمة المرور<input type="password" name="pass" required autocomplete="current-password" dir="ltr"></label>
         <button class="btn">دخول</button>
+        <p class="muted" style="text-align:center;margin-top:14px"><a href="./?reset=1">نسيت اسم المستخدم أو كلمة المرور؟</a></p>
       </form>
     </main>
     <?php
