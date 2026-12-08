@@ -1,0 +1,23 @@
+page   num  type   width height color comp bpc  enc interp  object ID x-ppi y-ppi size ratio
+--------------------------------------------------------------------------------------------
+   1     0 image     312   577  rgb     3   8  jpeg   yes       21  0   200   200 14.9K 2.8%
+   2     1 image     312   577  rgb     3   8  jpeg   yes       21  0  1762  1731 14.9K 2.8%
+   3     2 image     312   577  rgb     3   8  jpeg   yes       21  0  1762  1731 14.9K 2.8%
+   4     3 image     312   577  rgb     3   8  jpeg   yes       21  0  1762  1731 14.9K 2.8%
+   5     4 image     312   577  rgb     3   8  jpeg   yes       21  0  1762  1731 14.9K 2.8%
+   6     5 image     312   577  rgb     3   8  jpeg   yes       21  0  1762  1731 14.9K 2.8%
+   7     6 image     312   577  rgb     3   8  jpeg   yes       21  0  1762  1731 14.9K 2.8%
+   8     7 image     312   577  rgb     3   8  jpeg   yes       21  0  1762  1731 14.9K 2.8%
+   9     8 image     312   577  rgb     3   8  jpeg   yes       21  0  1762  1731 14.9K 2.8%
+  10     9 image     312   577  rgb     3   8  jpeg   yes       21  0  1762  1731 14.9K 2.8%
+  11    10 image     312   577  rgb     3   8  jpeg   yes       21  0  1762  1731 14.9K 2.8%
+  12    11 image     312   577  rgb     3   8  jpeg   yes       21  0  1762  1731 14.9K 2.8%
+  13    12 image     312   577  rgb     3   8  jpeg   yes       21  0  1762  1731 14.9K 2.8%
+  14    13 image     312   577  rgb     3   8  jpeg   yes       21  0  1762  1731 14.9K 2.8%
+  15    14 image     312   577  rgb     3   8  jpeg   yes       21  0  1762  1731 14.9K 2.8%
+  16    15 image     312   577  rgb     3   8  jpeg   yes       21  0  1762  1731 14.9K 2.8%
+  17    16 image     312   577  rgb     3   8  jpeg   yes       21  0  1762  1731 14.9K 2.8%
+  18    17 image     312   577  rgb     3   8  jpeg   yes       21  0  1762  1731 14.9K 2.8%
+  19    18 image     312   577  rgb     3   8  jpeg   yes       21  0  1762  1731 14.9K 2.8%
+  20    19 image     312   577  rgb     3   8  jpeg   yes       21  0  1762  1731 14.9K 2.8%
+  21    20 image     312   577  rgb     3   8  jpeg   yes       21  0  1762  1731 14.9K 2.8%
