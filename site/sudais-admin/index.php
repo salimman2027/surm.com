@@ -617,20 +617,45 @@ render_head('لوحة التحكم');
 
   <section class="card" id="fleet">
     <h2>الأسطول والمعدات</h2>
-    <p class="muted small">عدّل الأعداد أو الأسماء. لحذف بند امسح اسمه العربي. السطور الفاضية تحت لإضافة بنود جديدة.</p>
-    <form method="post" class="fleet-form">
+    <p class="muted small">عدّل أي بند، أو احذفه بزر "حذف"، أو أضف بنداً جديداً، ثم اضغط "حفظ المعدات".</p>
+    <form method="post" class="fleet-form" id="fleetForm">
       <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
       <input type="hidden" name="action" value="fleet_save">
-      <div class="fleet-head"><span>البند (عربي)</span><span>Item (English)</span><span>العدد</span></div>
-      <?php $rows = array_merge($c['fleet'], array_fill(0, 3, ['ar' => '', 'en' => '', 'count' => '']));
-      foreach ($rows as $i => $f): ?>
+      <div id="fleetRows">
+      <?php foreach ($c['fleet'] as $i => $f): ?>
         <div class="fleet-row">
-          <input name="fleet[<?= $i ?>][ar]" value="<?= h($f['ar'] ?? '') ?>" aria-label="البند بالعربي">
-          <input name="fleet[<?= $i ?>][en]" value="<?= h($f['en'] ?? '') ?>" dir="ltr" aria-label="Item in English">
-          <input name="fleet[<?= $i ?>][count]" value="<?= h($f['count'] ?? '') ?>" dir="ltr" inputmode="numeric" aria-label="العدد">
+          <label>البند (عربي)<input name="fleet[<?= $i ?>][ar]" value="<?= h($f['ar'] ?? '') ?>" required></label>
+          <label>Item (English)<input name="fleet[<?= $i ?>][en]" value="<?= h($f['en'] ?? '') ?>" dir="ltr"></label>
+          <label class="cnt">العدد<input name="fleet[<?= $i ?>][count]" value="<?= h($f['count'] ?? '') ?>" dir="ltr" inputmode="numeric"></label>
+          <button type="button" class="btn small danger del" onclick="this.closest('.fleet-row').remove()">حذف</button>
         </div>
       <?php endforeach; ?>
-      <button class="btn">حفظ المعدات</button>
+      </div>
+      <template id="fleetTpl">
+        <div class="fleet-row">
+          <label>البند (عربي)<input name="fleet[__i__][ar]" required></label>
+          <label>Item (English)<input name="fleet[__i__][en]" dir="ltr"></label>
+          <label class="cnt">العدد<input name="fleet[__i__][count]" dir="ltr" inputmode="numeric"></label>
+          <button type="button" class="btn small danger del" onclick="this.closest('.fleet-row').remove()">حذف</button>
+        </div>
+      </template>
+      <div class="row">
+        <button type="button" class="btn ghost" id="fleetAdd">+ إضافة بند</button>
+        <button class="btn">حفظ المعدات</button>
+      </div>
+      <p class="muted small">التعديلات (إضافة أو حذف) لا تظهر على الموقع إلا بعد الضغط على "حفظ المعدات".</p>
+    </form>
+    <script>
+      (function () {
+        var n = 1000;
+        document.getElementById('fleetAdd').addEventListener('click', function () {
+          var html = document.getElementById('fleetTpl').innerHTML.replace(/__i__/g, String(n++));
+          var box = document.getElementById('fleetRows');
+          box.insertAdjacentHTML('beforeend', html);
+          box.lastElementChild.querySelector('input').focus();
+        });
+      })();
+    </script>
     </form>
   </section>
 
@@ -807,11 +832,13 @@ details.add summary{cursor:pointer;color:var(--green);font-weight:600;padding:8p
 .logos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:16px}
 .logo-item{border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px;align-items:center}
 .logo-item img{width:100%;height:70px;object-fit:contain}
-.fleet-form{display:flex;flex-direction:column;gap:8px}
-.fleet-head,.fleet-row{display:grid;grid-template-columns:1.3fr 1.3fr 70px;gap:8px}
-.fleet-head{font-size:13px;color:var(--muted)}
-.fleet-row input{min-width:0;padding:9px 10px}
-.fleet-form .btn{align-self:flex-start;margin-top:6px}
+.fleet-form{display:flex;flex-direction:column;gap:10px}
+#fleetRows{display:flex;flex-direction:column;gap:10px}
+.fleet-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1.4fr) 90px auto;gap:10px;align-items:end;border:1px solid var(--line);border-radius:8px;padding:12px}
+.fleet-row input{min-width:0;width:100%;box-sizing:border-box;padding:9px 10px}
+.fleet-row label{min-width:0}
+.fleet-row .del{min-height:44px}
+@media (max-width:640px){.fleet-row{grid-template-columns:minmax(0,1fr) auto}.fleet-row label:nth-child(1),.fleet-row label:nth-child(2){grid-column:1/-1}}
 @media (max-width:640px){.top-in{gap:8px}.brand{flex:1}.tabs{order:3;flex-basis:100%;flex-wrap:nowrap;overflow-x:auto}.tabs a{white-space:nowrap}}
 </style>
 </head>
