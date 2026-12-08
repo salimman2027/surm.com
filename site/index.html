@@ -133,6 +133,20 @@ html[lang=en] .fact strong{font-family:'Space Grotesk',sans-serif}
 .hse ol,.hse ul{margin:0;padding-inline-start:22px;display:flex;flex-direction:column;gap:8px;color:var(--muted-dark)}
 .hse h3{font-size:22px;margin-bottom:14px}
 
+/* Environmental management */
+.ems{margin-top:48px;border-top:1px solid var(--line);padding-top:36px;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:28px 48px}
+.ems h3{grid-column:1/-1;font-size:22px}
+.ems-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.ems-steps li{display:flex;gap:14px;align-items:flex-start;color:var(--muted-dark)}
+.ems-steps li b{flex:0 0 32px;height:32px;display:grid;place-items:center;background:var(--green);color:#fff;font-family:'Space Grotesk',sans-serif}
+.esm{background:rgba(255,255,255,.05);border:1px solid var(--line);padding:22px;display:flex;flex-direction:column;gap:14px;color:var(--muted-dark)}
+.esm b{color:#fff}
+.esm-scale{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.lvl{padding:10px;display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--ink)}
+.lvl b{color:var(--ink);font-family:'Space Grotesk',sans-serif;font-size:16px}
+.lvl1{background:var(--green-light)}.lvl2{background:var(--yellow)}.lvl3{background:var(--orange)}
+.small-note{font-size:13px;margin:0}
+
 /* Steps */
 .steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px}
 .steps li{display:flex;flex-direction:column;gap:10px;border-top:3px solid var(--green);padding-top:20px}
@@ -151,6 +165,32 @@ html[lang=en] .fact strong{font-family:'Space Grotesk',sans-serif}
 .result{grid-column:1/-1;background:var(--ink);color:#F4F5F2;padding:20px 24px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
 .result .lbl,.result .trucks{font-size:15px;color:var(--muted-dark)}
 .result .vol{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:32px;color:var(--orange)}
+
+/* Quality policy */
+.policy{background:#fff;border-top:1px solid #E4E4DE;border-bottom:1px solid #E4E4DE}
+.policy-in{display:flex;flex-wrap:wrap;gap:56px}
+.policy-text{flex:1.2 1 440px;display:flex;flex-direction:column;gap:16px}
+.policy-btn{align-self:flex-start;gap:8px}
+.policy-list{flex:1 1 360px;background:var(--paper);padding:28px;border-inline-start:5px solid var(--green)}
+.policy-list h3{font-size:20px;margin-bottom:12px}
+.policy-list ol{margin:0;padding-inline-start:22px;display:flex;flex-direction:column;gap:10px;font-size:16px}
+.policy-list li::marker{color:var(--green);font-weight:700}
+.policy-sign{margin-top:16px;font-size:14px;color:var(--muted)}
+
+/* Support */
+.support{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
+.support-col{background:#fff;padding:28px;border-top:4px solid var(--green)}
+.support-col:nth-child(2){border-top-color:var(--orange)}
+.support-col h3{font-size:20px;margin-bottom:14px}
+.support-col ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+.support-col li{position:relative;padding-inline-start:26px;font-size:16px;color:var(--muted)}
+.support-col li::before{content:"";position:absolute;inset-inline-start:0;top:.55em;width:12px;height:12px;background:var(--green-light)}
+
+/* Fleet */
+.fleet{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1px;background:#DADAD3;border:1px solid #DADAD3}
+.fleet-item{background:#fff;padding:22px 20px;display:flex;flex-direction:column;gap:4px}
+.fleet-item strong{font-family:'Space Grotesk','IBM Plex Sans',sans-serif;font-weight:700;font-size:38px;color:var(--green);line-height:1.1}
+.fleet-item span{font-size:15px;color:var(--muted);font-weight:600}
 
 /* Clients */
 .clients{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px}
@@ -283,6 +323,17 @@ footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:
   .result{padding:14px 16px;gap:4px 12px}
   .result .vol{font-size:26px}
 
+  .ems{margin-top:32px;padding-top:28px}
+  .ems h3{font-size:19px}
+  .support-col{padding:20px}
+  .support-col li{font-size:15px}
+  .policy-in{gap:28px}
+  .policy-list{padding:20px}
+  .policy-list ol{font-size:15px}
+  .fleet{grid-template-columns:repeat(2,1fr)}
+  .fleet-item{padding:16px 14px}
+  .fleet-item strong{font-size:30px}
+  .fleet-item span{font-size:14px}
   .clients{grid-template-columns:repeat(3,1fr);gap:8px}
   .client{height:64px;font-size:11px;text-align:center}
 
@@ -311,9 +362,11 @@ footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:
       <ul class="menu" id="mainMenu">
         <li><a href="#about"><span class="ar">من نحن</span><span class="en">About</span></a></li>
         <li><a href="#services"><span class="ar">خدماتنا</span><span class="en">Services</span></a></li>
+        <li><a href="#fleet"><span class="ar">المعدات</span><span class="en">Fleet</span></a></li>
         <li><a href="#quality"><span class="ar">الجودة</span><span class="en">Quality</span></a></li>
         <li><a href="#calc"><span class="ar">حاسبة الكمية</span><span class="en">Calculator</span></a></li>
         <li data-profile hidden><a href="profile.php" target="_blank" rel="noopener"><span class="ar">الملف التعريفي</span><span class="en">Company profile</span></a></li>
+        <li><a href="#support"><span class="ar">الدعم</span><span class="en">Support</span></a></li>
         <li><a href="#contact"><span class="ar">تواصل معنا</span><span class="en">Contact</span></a></li>
       </ul>
     </nav>
@@ -350,10 +403,10 @@ footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:
 
 <section class="facts" aria-label="Key facts" style="background:#fff">
   <div class="container">
-    <div class="fact"><strong><span class="ar">خطّا إنتاج</span><span class="en">2 production lines</span></strong><span><span class="ar">المشاعل و<span data-c="line2_ar">[الخير / ملهم]</span></span><span class="en">Almashael &amp; <span data-c="line2_en">[Alkhair / Mulhem]</span></span></span></div>
-    <div class="fact"><strong><span data-c="capacity">[ — ]</span> <span class="ar">م³/ساعة</span><span class="en">m³/h</span></strong><span><span class="ar">الطاقة الإنتاجية</span><span class="en">Production capacity</span></span></div>
+    <div class="fact"><strong><span class="ar">خطّا إنتاج</span><span class="en">2 production lines</span></strong><span><span class="ar">المشاعل و<span data-c="line2_ar">الخير</span></span><span class="en">Almashael &amp; <span data-c="line2_en">Alkhair</span></span></span></div>
+    <div class="fact"><strong><span data-c="capacity">480</span> <span class="ar">م³/ساعة</span><span class="en">m³/h</span></strong><span><span class="ar">الطاقة الإنتاجية</span><span class="en">Production capacity</span></span></div>
     <div class="fact"><strong>3 × ISO</strong><span><span class="ar">نظام إدارة متكامل: جودة · بيئة · سلامة</span><span class="en">Integrated system: quality · environment · safety</span></span></div>
-    <div class="fact"><strong><span class="ar">منذ <span data-c="year">[ السنة ]</span></span><span class="en">Since <span data-c="year">[ year ]</span></span></strong><span><span class="ar">في صناعة الخرسانة الجاهزة</span><span class="en">In ready-mix concrete</span></span></div>
+    <div class="fact"><strong><span class="ar">منذ <span data-c="year">2014</span></span><span class="en">Since <span data-c="year">2014</span></span></strong><span><span class="ar">في صناعة الخرسانة الجاهزة</span><span class="en">In ready-mix concrete</span></span></div>
   </div>
   <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 </section>
@@ -364,8 +417,8 @@ footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:
       <div class="about-main">
         <span class="eyebrow"><span class="ar">من نحن</span><span class="en">About us</span></span>
         <h2 class="h2"><span class="ar">نسعى لنكون المورد الأكثر تفضيلاً لشركات الإنشاءات</span><span class="en">Aiming to be the most preferred supplier to construction companies</span></h2>
-        <p class="lead ar">شركة عبدالله عبدالعزيز السديس المحدودة شركة سعودية متخصصة في تصنيع وتوريد الخرسانة الجاهزة، مقرها الرئيسي في الرياض ولديها خطا إنتاج في حي المشاعل وحي <span data-c="line2_ar">[الخير / ملهم]</span>.</p>
-        <p class="lead en">Abdullah Abdulaziz Al Sudais Co. Ltd. is a Saudi company specialised in the manufacture and delivery of ready-mix concrete, with its head office in Riyadh and two production lines in the Almashael and <span data-c="line2_en">[Alkhair / Mulhem]</span> districts.</p>
+        <p class="lead ar">شركة عبدالله عبدالعزيز السديس المحدودة شركة سعودية متخصصة في تصنيع وتوريد الخرسانة الجاهزة، مقرها الرئيسي في الرياض ولديها خطا إنتاج في حي المشاعل وحي <span data-c="line2_ar">الخير</span>.</p>
+        <p class="lead en">Abdullah Abdulaziz Al Sudais Co. Ltd. is a Saudi company specialised in the manufacture and delivery of ready-mix concrete, with its head office in Riyadh and two production lines in the Almashael and <span data-c="line2_en">Alkhair</span> districts.</p>
         <p class="lead ar">تُدار جميع أنشطتنا بنظام إدارة متكامل مطابق لـ ISO 9001 وISO 14001 وISO 45001، يغطي تصنيع الخرسانة الجاهزة والصيانة دون استثناءات.</p>
         <p class="lead en">All our activities run under an Integrated Management System conforming to ISO 9001, ISO 14001 and ISO 45001, covering ready-mix manufacturing and maintenance with no exclusions.</p>
         <a href="profile.php" target="_blank" rel="noopener" class="btn btn-green about-profile" data-profile hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="ar">الملف التعريفي للشركة (PDF)</span><span class="en">Company profile (PDF)</span></a>
@@ -416,7 +469,7 @@ footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:
         </dl>
       </div>
       <div class="line-card">
-        <h3><span class="ar">خط إنتاج <span data-c="line2_ar">[الخير / ملهم]</span></span><span class="en"><span data-c="line2_en">[Alkhair / Mulhem]</span> production line</span></h3>
+        <h3><span class="ar">خط إنتاج <span data-c="line2_ar">الخير</span></span><span class="en"><span data-c="line2_en">Alkhair</span> production line</span></h3>
         <dl>
           <dt><span class="ar">محطات الخلط</span><span class="en">Batching plants</span></dt><dd><span data-c="line2_plants">[ — ]</span></dd>
           <dt><span class="ar">الطاقة</span><span class="en">Capacity</span></dt><dd><span data-c="line2_capacity">[ — ]</span> <span class="ar">م³/ساعة</span><span class="en">m³/h</span></dd>
@@ -426,6 +479,30 @@ footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:
     </div>
   </div>
 </section>
+
+<section id="fleet" class="sec" style="padding-bottom:48px">
+  <div class="container">
+    <div class="sec-head">
+      <span class="eyebrow"><span class="ar">الأسطول والمعدات</span><span class="en">Fleet &amp; equipment</span></span>
+      <h2 class="h2"><span class="ar">معدات مملوكة للشركة لتوريد بلا توقف</span><span class="en">Company-owned equipment for uninterrupted supply</span></h2>
+      <p class="lead"><span class="ar">نمتلك كل المعدات اللازمة لتصنيع وتوريد الخرسانة الجاهزة، ويتولى فريق صيانة متخصص صيانتها الوقائية.</span><span class="en">We own all the equipment needed to make and deliver ready-mix concrete, maintained by a dedicated preventive-maintenance team.</span></p>
+    </div>
+    <div class="fleet" id="fleetList">
+      <div class="fleet-item"><strong>4</strong><span><span class="ar">محطات خلط الخرسانة</span><span class="en">Batching plants</span></span></div>
+      <div class="fleet-item"><strong>50</strong><span><span class="ar">خلاطات</span><span class="en">Transit mixers</span></span></div>
+      <div class="fleet-item"><strong>5</strong><span><span class="ar">مضخات خرسانة</span><span class="en">Concrete pumps</span></span></div>
+      <div class="fleet-item"><strong>30</strong><span><span class="ar">بلكر أسمنت</span><span class="en">Cement bulkers</span></span></div>
+      <div class="fleet-item"><strong>10</strong><span><span class="ar">قلابات لنقل المواد الخام</span><span class="en">Dump trucks for aggregates</span></span></div>
+      <div class="fleet-item"><strong>4</strong><span><span class="ar">شيول (لوادر)</span><span class="en">Wheel loaders</span></span></div>
+      <div class="fleet-item"><strong>2</strong><span><span class="ar">رافعات شوكية</span><span class="en">Forklifts</span></span></div>
+      <div class="fleet-item"><strong>2</strong><span><span class="ar">مصانع ثلج</span><span class="en">Ice plants</span></span></div>
+      <div class="fleet-item"><strong>4</strong><span><span class="ar">شيلر تبريد مياه</span><span class="en">Water chillers</span></span></div>
+      <div class="fleet-item"><strong>1</strong><span><span class="ar">محطة خلط مركزية لإنتاج البلوك</span><span class="en">Central mixing plant for blocks</span></span></div>
+      <div class="fleet-item"><strong>2</strong><span><span class="ar">تانكات نقل مياه</span><span class="en">Water tankers</span></span></div>
+    </div>
+  </div>
+</section>
+
 
 <section id="quality" class="sec">
   <div class="container">
@@ -454,6 +531,59 @@ footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:
   </div>
 </section>
 
+<section id="policy" class="sec policy">
+  <div class="container policy-in">
+    <div class="policy-text">
+      <span class="eyebrow"><span class="ar">سياسة الجودة</span><span class="en">Quality policy</span></span>
+      <h2 class="h2"><span class="ar">منتجات وخدمات بأعلى جودة ومناسبة للغرض</span><span class="en">Products and services of the highest quality, fit for purpose</span></h2>
+      <p class="lead"><span class="ar">يتوافق نظام إدارة الشركة مع ISO 9001 وISO 14001 وISO 45001 واللائحة الفنية السعودية لمواد البناء. هدفنا استخدام الموارد بفعالية، والتحكم في المنتج، والتحسين المستمر لعملياتنا بما يحقق رضا العملاء، مع ممارسات عمل آمنة ومنع التلوث البيئي.</span><span class="en">Our management system complies with ISO 9001, ISO 14001, ISO 45001 and the Saudi Technical Regulation for Building Materials. Our objective is to use resources effectively, keep control of the product and continually improve our processes for customer satisfaction — with safe working practices and pollution prevention.</span></p>
+      <a href="assets/quality-policy.pdf" target="_blank" rel="noopener" class="btn btn-green policy-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="ar">سياسة الجودة كاملة (PDF)</span><span class="en">Full quality policy (PDF)</span></a>
+    </div>
+    <div class="policy-list">
+      <h3><span class="ar">نلتزم بـ</span><span class="en">We are committed to</span></h3>
+      <ol>
+          <li><span class="ar">المحافظة على أعلى معايير الجودة ومراجعة سياساتنا بشكل دوري</span><span class="en">Maintaining the highest quality standards and reviewing our policies periodically</span></li>
+          <li><span class="ar">خلق بيئة عمل مناسبة للموظفين</span><span class="en">Creating a suitable work environment for employees</span></li>
+          <li><span class="ar">تدريب ورفع كفاءة عمالنا</span><span class="en">Training and raising the efficiency of our workers</span></li>
+          <li><span class="ar">تحسين رضا العملاء والحفاظ عليه</span><span class="en">Improving and maintaining customer satisfaction</span></li>
+          <li><span class="ar">أخذ زمام المبادرة في المجال التجاري بإخلاص ومثابرة</span><span class="en">Taking a lead in the commercial field with sincerity and perseverance</span></li>
+      </ol>
+      <p class="policy-sign"><span class="ar">الإدارة العامة — يناير 2025</span><span class="en">Executive Management — January 2025</span></p>
+    </div>
+  </div>
+</section>
+
+<section id="support" class="sec">
+  <div class="container">
+    <div class="sec-head">
+      <span class="eyebrow"><span class="ar">الدعم الفني والاستجابة</span><span class="en">Technical support &amp; response</span></span>
+      <h2 class="h2"><span class="ar">فريق مؤهل يرد عليك ويتابع طلبك</span><span class="en">A qualified team that answers and follows up</span></h2>
+    </div>
+    <div class="support">
+      <div class="support-col">
+        <h3><span class="ar">الاستجابة للعملاء</span><span class="en">Customer response</span></h3>
+        <ul>
+          <li><span class="ar">نرد على كل استفسار وشكوى، ونحتفظ بسجل لكل تواصل.</span><span class="en">We respond to every enquiry and complaint, and keep a record of each one.</span></li>
+          <li><span class="ar">كل استفسار له رقم تسعير، وكل طلب له رقم عقد لسهولة المتابعة.</span><span class="en">Every enquiry gets an estimate number and every order a contract number, so you can follow it up.</span></li>
+          <li><span class="ar">أي ملاحظة أو شكوى تُسجَّل كإجراء تصحيحي ووقائي حتى تُعالج من جذورها.</span><span class="en">Any issue or complaint is logged as a corrective and preventive action and fixed at the root.</span></li>
+          <li><span class="ar">نتابع الالتزام بمواعيد التوريد ورضا العملاء وتكرار التعامل لنستمر في التحسين.</span><span class="en">We track on-time delivery, satisfaction and repeat business to keep improving.</span></li>
+        </ul>
+      </div>
+      <div class="support-col">
+        <h3><span class="ar">كفاءة فريقنا</span><span class="en">A competent team</span></h3>
+        <ul>
+          <li><span class="ar">لكل وظيفة وصف موثق للمؤهلات والخبرات والمهارات المطلوبة.</span><span class="en">Every role has a documented profile of the education, experience and skills it needs.</span></li>
+          <li><span class="ar">كل موظف جديد يحصل على تدريب تعريفي خلال 15 يوماً على أنظمة ISO وسياسات الشركة.</span><span class="en">Every new employee completes induction on our ISO systems and policies within 15 days.</span></li>
+          <li><span class="ar">تحليل للاحتياجات التدريبية لكل موظف كل 6 أشهر، مع التدريب على رأس العمل.</span><span class="en">A training-needs review for every employee every 6 months, plus on-the-job training.</span></li>
+          <li><span class="ar">برامج توعية للمقاولين والعمالة المؤقتة والزوار، وسياسة الباب المفتوح للمقترحات.</span><span class="en">Awareness programmes for contractors, temporary workers and visitors, and an open-door policy for suggestions.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+
 <section class="sec dark" style="padding-block:80px">
   <div class="container">
     <div class="sec-head" style="margin-bottom:36px">
@@ -480,6 +610,24 @@ footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:
           <li><span class="ar">اختيار المواد والتقنيات وإعادة التدوير لتقليل الأثر</span><span class="en">Materials, technology and recycling chosen to cut impact</span></li>
           <li><span class="ar">الاستعداد والاستجابة للطوارئ البيئية</span><span class="en">Environmental emergency preparedness and response</span></li>
         </ul>
+      </div>
+    </div>
+    <div class="ems">
+      <h3><span class="ar">كيف ندير جوانبنا البيئية</span><span class="en">How we manage our environmental aspects</span></h3>
+      <ol class="ems-steps">
+        <li><b>1</b><span class="ar">فهم أنشطتنا ومنتجاتنا وخدماتنا من منظور دورة الحياة</span><span class="en">Understand our activities, products and services from a life-cycle perspective</span></li>
+        <li><b>2</b><span class="ar">تحديد الجوانب البيئية: الانبعاثات، والمياه، والطاقة، والمخلفات، والمواد الخام</span><span class="en">Identify environmental aspects: emissions, water, energy, waste, raw materials</span></li>
+        <li><b>3</b><span class="ar">فهم الآثار الفعلية والمحتملة على الهواء والماء والتربة والمجتمع</span><span class="en">Understand actual and potential impacts on air, water, soil and the community</span></li>
+        <li><b>4</b><span class="ar">تحديد الجوانب الهامة ووضع خطط للحد منها ومراجعتها دورياً</span><span class="en">Determine significant aspects, mitigate them and review them regularly</span></li>
+      </ol>
+      <div class="esm">
+        <p><span class="ar">نقيس أهمية كل أثر بيئي بمقياس <b>ESM</b> = الاحتمالية × الشدة × قابلية التحكم × المتطلبات النظامية</span><span class="en">We score every impact with the <b>Environmental Significance Measure</b> = probability × severity × controllability × legal requirement</span></p>
+        <div class="esm-scale">
+          <span class="lvl lvl1"><b dir="ltr">1–15</b><span class="ar">غير هام</span><span class="en">Insignificant</span></span>
+          <span class="lvl lvl2"><b dir="ltr">16–50</b><span class="ar">هام — إجراءات للخفض</span><span class="en">Significant — action to reduce</span></span>
+          <span class="lvl lvl3"><b dir="ltr">51–625</b><span class="ar">هام جداً — خطة فورية</span><span class="en">Highly significant — immediate plan</span></span>
+        </div>
+        <p class="small-note"><span class="ar">أي أثر مرتبط بمتطلب نظامي يُعامل كأثر هام وتوضع له خطة معالجة.</span><span class="en">Any impact linked to a legal requirement is treated as significant and gets a mitigation plan.</span></p>
       </div>
     </div>
   </div>
@@ -539,8 +687,8 @@ footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:
       <h2 class="h2"><span class="ar">نسعد أن نكون شريككم في مشروعكم القادم</span><span class="en">Let us be your partner on your next project</span></h2>
       <div class="contact-list">
         <div><small><span class="ar">المقر الرئيسي</span><span class="en">Head office</span></small><span><span class="ar">3917 الرياض 13581 – 7335، المملكة العربية السعودية</span><span class="en">3917 Riyadh 13581 – 7335, Saudi Arabia</span></span></div>
-        <div><small><span class="ar">محطة المشاعل</span><span class="en">Almashael plant</span></small><span><span class="ar" data-c="plant1_ar">[ العنوان / الموقع ]</span><span class="en" data-c="plant1_en">[ Address / location ]</span></span></div>
-        <div><small><span class="ar">المحطة الثانية</span><span class="en">Plant 2</span></small><span><span class="ar" data-c="plant2_ar">[ الخير / ملهم – العنوان ]</span><span class="en" data-c="plant2_en">[ Alkhair / Mulhem – address ]</span></span></div>
+        <div><small><span class="ar">محطة المشاعل</span><span class="en">Almashael plant</span></small><span><span class="ar" data-c="plant1_ar">حي المشاعل، الرياض</span><span class="en" data-c="plant1_en">Almashael district, Riyadh</span></span></div>
+        <div><small><span class="ar">محطة الخير</span><span class="en">Alkhair plant</span></small><span><span class="ar" data-c="plant2_ar">حي الخير، الرياض</span><span class="en" data-c="plant2_en">Alkhair district, Riyadh</span></span></div>
         <div><small><span class="ar">الهاتف</span><span class="en">Phone</span></small><a href="tel:+966000000000" dir="ltr" data-c="phone" data-tel>[ +966 … ]</a></div>
         <div><small><span class="ar">البريد الإلكتروني</span><span class="en">Email</span></small><a href="mailto:info@example.com" dir="ltr" data-c="email" data-mailto>[ info@… ]</a></div>
       </div>
@@ -679,6 +827,18 @@ fetch('content.php', { cache: 'no-store' })
       const num = wa.startsWith('5') ? '966' + wa : wa;
       document.querySelectorAll('a[href^="https://wa.me/"]').forEach(a => a.href = 'https://wa.me/' + num);
       window.WA_NUMBER = num;
+    }
+    const fleet = d.fleet || [];
+    if (fleet.length) {
+      const fl = $('fleetList');
+      fl.textContent = '';
+      fleet.forEach(it => {
+        const div = document.createElement('div'); div.className = 'fleet-item';
+        const n = document.createElement('strong'); n.textContent = it.count || ''; div.appendChild(n);
+        const sp = document.createElement('span');
+        [['ar', it.ar], ['en', it.en || it.ar]].forEach(([lg, t]) => { const x = document.createElement('span'); x.className = lg; x.textContent = t || ''; sp.appendChild(x); });
+        div.appendChild(sp); fl.appendChild(div);
+      });
     }
     const certs = d.certificates || [];
     if (certs.length) {

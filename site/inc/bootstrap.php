@@ -170,6 +170,20 @@ const DEFAULT_CERTIFICATES = [
     ['title' => 'ISO 45001:2018', 'desc_ar' => 'الصحة والسلامة المهنية — حماية موظفينا ومقاولينا وزوارنا.', 'desc_en' => 'OH&S — protecting our employees, contractors and visitors.'],
 ];
 
+const DEFAULT_FLEET = [
+    ['ar' => 'محطات خلط الخرسانة', 'en' => 'Batching plants', 'count' => '4'],
+    ['ar' => 'خلاطات', 'en' => 'Transit mixers', 'count' => '50'],
+    ['ar' => 'مضخات خرسانة', 'en' => 'Concrete pumps', 'count' => '5'],
+    ['ar' => 'بلكر أسمنت', 'en' => 'Cement bulkers', 'count' => '30'],
+    ['ar' => 'قلابات لنقل المواد الخام', 'en' => 'Dump trucks for aggregates', 'count' => '10'],
+    ['ar' => 'شيول (لوادر)', 'en' => 'Wheel loaders', 'count' => '4'],
+    ['ar' => 'رافعات شوكية', 'en' => 'Forklifts', 'count' => '2'],
+    ['ar' => 'مصانع ثلج', 'en' => 'Ice plants', 'count' => '2'],
+    ['ar' => 'شيلر تبريد مياه', 'en' => 'Water chillers', 'count' => '4'],
+    ['ar' => 'محطة خلط مركزية لإنتاج البلوك', 'en' => 'Central mixing plant for blocks', 'count' => '1'],
+    ['ar' => 'تانكات نقل مياه', 'en' => 'Water tankers', 'count' => '2'],
+];
+
 function content_get(): array
 {
     $c = json_read('content.json', []);
@@ -178,6 +192,9 @@ function content_get(): array
     $c['clients'] = is_array($c['clients'] ?? null) ? $c['clients'] : [];
     if (!isset($c['certificates']) || !is_array($c['certificates'])) {
         $c['certificates'] = array_map(fn($x) => $x + ['id' => substr(md5($x['title']), 0, 10), 'file' => ''], DEFAULT_CERTIFICATES);
+    }
+    if (!isset($c['fleet']) || !is_array($c['fleet'])) {
+        $c['fleet'] = DEFAULT_FLEET;
     }
     return $c;
 }

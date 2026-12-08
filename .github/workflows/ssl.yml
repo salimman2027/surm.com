@@ -1,5 +1,5 @@
 name: SSL certificate (Let's Encrypt → cPanel)
-# Gets a free Let's Encrypt certificate for surmx.co and installs it in cPanel.
+# Gets a free Let's Encrypt certificate for surmx.co and installs it in cPanel (token updated).
 # Runs automatically twice a month (certificates last 90 days), or manually:
 # Actions tab → "SSL certificate" → Run workflow.
 #

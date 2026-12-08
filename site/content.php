@@ -22,5 +22,12 @@ if ($customCerts) {
         $certs[] = ['title' => (string)$ct['title'], 'desc_ar' => (string)($ct['desc_ar'] ?? ''), 'desc_en' => (string)($ct['desc_en'] ?? ''), 'url' => $url];
     }
 }
+$fleet = [];
+if (isset(json_read('content.json', [])['fleet'])) {
+    foreach ($c['fleet'] as $f) {
+        if (trim((string)($f['ar'] ?? '')) === '') continue;
+        $fleet[] = ['ar' => (string)$f['ar'], 'en' => (string)($f['en'] ?? ''), 'count' => (string)($f['count'] ?? '')];
+    }
+}
 header('Cache-Control: public, max-age=60');
-json_out(['content' => $fields, 'clients' => $clients, 'certificates' => $certs]);
+json_out(['content' => $fields, 'clients' => $clients, 'certificates' => $certs, 'fleet' => $fleet]);

@@ -314,6 +314,18 @@ if ($action !== '') {
         go('tab=content#fields');
     }
 
+    if ($action === 'fleet_save') {
+        $rows = [];
+        foreach ((array)($_POST['fleet'] ?? []) as $r) {
+            $ar = clean_text($r['ar'] ?? '', 60);
+            if ($ar === '') continue;
+            $rows[] = ['ar' => $ar, 'en' => clean_text($r['en'] ?? '', 60), 'count' => clean_text($r['count'] ?? '', 12)];
+        }
+        json_update('content.json', [], function ($c) use ($rows) { $c = (array)$c; $c['fleet'] = $rows; return $c; });
+        flash('تم حفظ جدول المعدات.');
+        go('tab=content#fleet');
+    }
+
     if ($action === 'client_add') {
         $added = 0; $errors = [];
         $label = clean_text($_POST['name'] ?? '', 100);
@@ -603,6 +615,25 @@ render_head('لوحة التحكم');
     </form>
   </section>
 
+  <section class="card" id="fleet">
+    <h2>الأسطول والمعدات</h2>
+    <p class="muted small">عدّل الأعداد أو الأسماء. لحذف بند امسح اسمه العربي. السطور الفاضية تحت لإضافة بنود جديدة.</p>
+    <form method="post" class="fleet-form">
+      <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+      <input type="hidden" name="action" value="fleet_save">
+      <div class="fleet-head"><span>البند (عربي)</span><span>Item (English)</span><span>العدد</span></div>
+      <?php $rows = array_merge($c['fleet'], array_fill(0, 3, ['ar' => '', 'en' => '', 'count' => '']));
+      foreach ($rows as $i => $f): ?>
+        <div class="fleet-row">
+          <input name="fleet[<?= $i ?>][ar]" value="<?= h($f['ar'] ?? '') ?>" aria-label="البند بالعربي">
+          <input name="fleet[<?= $i ?>][en]" value="<?= h($f['en'] ?? '') ?>" dir="ltr" aria-label="Item in English">
+          <input name="fleet[<?= $i ?>][count]" value="<?= h($f['count'] ?? '') ?>" dir="ltr" inputmode="numeric" aria-label="العدد">
+        </div>
+      <?php endforeach; ?>
+      <button class="btn">حفظ المعدات</button>
+    </form>
+  </section>
+
   <section class="card" id="certs">
     <h2>شهادات ISO والاعتمادات</h2>
     <p class="muted small">تقدر ترفع صورة أو PDF لكل شهادة، فيظهر زر "عرض الشهادة" على الموقع.</p>
@@ -776,6 +807,11 @@ details.add summary{cursor:pointer;color:var(--green);font-weight:600;padding:8p
 .logos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:16px}
 .logo-item{border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px;align-items:center}
 .logo-item img{width:100%;height:70px;object-fit:contain}
+.fleet-form{display:flex;flex-direction:column;gap:8px}
+.fleet-head,.fleet-row{display:grid;grid-template-columns:1.3fr 1.3fr 70px;gap:8px}
+.fleet-head{font-size:13px;color:var(--muted)}
+.fleet-row input{min-width:0;padding:9px 10px}
+.fleet-form .btn{align-self:flex-start;margin-top:6px}
 @media (max-width:640px){.top-in{gap:8px}.brand{flex:1}.tabs{order:3;flex-basis:100%;flex-wrap:nowrap;overflow-x:auto}.tabs a{white-space:nowrap}}
 </style>
 </head>
