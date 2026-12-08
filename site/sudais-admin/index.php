@@ -1,0 +1,547 @@
+<?php
+declare(strict_types=1);
+require __DIR__ . '/../inc/bootstrap.php';
+
+header('X-Robots-Tag: noindex, nofollow');
+header('X-Frame-Options: DENY');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: same-origin');
+header('Cache-Control: no-store');
+
+$https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+session_name('sudais_admin');
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path'     => dirname($_SERVER['SCRIPT_NAME']) . '/',
+    'secure'   => $https,
+    'httponly' => true,
+    'samesite' => 'Strict',
+]);
+session_start();
+
+if (empty($_SESSION['csrf'])) {
+    $_SESSION['csrf'] = bin2hex(random_bytes(32));
+}
+$csrf = $_SESSION['csrf'];
+
+function check_csrf(): void
+{
+    if (!hash_equals($_SESSION['csrf'] ?? '', (string)($_POST['csrf'] ?? ''))) {
+        http_response_code(400);
+        exit('Invalid request. Reload the page and try again.');
+    }
+}
+
+function flash(string $msg, string $type = 'ok'): void
+{
+    $_SESSION['flash'] = [$msg, $type];
+}
+
+function go(string $query = ''): void
+{
+    header('Location: ./' . ($query ? '?' . $query : ''));
+    exit;
+}
+
+function fmt_time(string $iso): string
+{
+    try {
+        $d = new DateTime($iso);
+        $d->setTimezone(new DateTimeZone('Asia/Riyadh'));
+        return $d->format('Y-m-d  H:i');
+    } catch (Exception $e) {
+        return $iso;
+    }
+}
+
+function fmt_size(int $bytes): string
+{
+    return $bytes >= 1048576 ? round($bytes / 1048576, 1) . ' MB' : max(1, round($bytes / 1024)) . ' KB';
+}
+
+$admin = json_read('admin.json', null);
+$action = $_POST['action'] ?? '';
+$ip = client_ip();
+
+/* ---------- First-time setup ---------- */
+if (!$admin) {
+    $error = '';
+    if ($action === 'setup') {
+        check_csrf();
+        $code = strtoupper(trim((string)($_POST['code'] ?? '')));
+        $user = clean_text($_POST['user'] ?? '', 60);
+        $pass = (string)($_POST['pass'] ?? '');
+        $pass2 = (string)($_POST['pass2'] ?? '');
+        if (!password_verify($code, SETUP_CODE_HASH)) {
+            $error = 'كود الإعداد غير صحيح.';
+            sleep(1);
+        } elseif ($user === '' || mb_strlen($pass) < 10) {
+            $error = 'اسم المستخدم مطلوب، وكلمة المرور ١٠ أحرف على الأقل.';
+        } elseif ($pass !== $pass2) {
+            $error = 'كلمتا المرور غير متطابقتين.';
+        } else {
+            json_update('admin.json', null, fn() => [
+                'user' => $user,
+                'hash' => password_hash($pass, PASSWORD_DEFAULT),
+                'created' => gmdate('c'),
+            ]);
+            session_regenerate_id(true);
+            $_SESSION['admin'] = $user;
+            flash('تم إنشاء حساب الأدمن. أهلاً بك!');
+            go();
+        }
+    }
+    render_head('إعداد لوحة التحكم');
+    ?>
+    <main class="auth">
+      <form method="post" class="card">
+        <h1>إعداد لوحة التحكم</h1>
+        <p class="muted">أول مرة فقط: أنشئ حساب الأدمن باستخدام كود الإعداد.</p>
+        <?php if ($error): ?><p class="alert err"><?= h($error) ?></p><?php endif; ?>
+        <input type="hidden" name="action" value="setup">
+        <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+        <label>كود الإعداد<input name="code" required autocomplete="off" dir="ltr" placeholder="XXXX-XXXX-XXXX"></label>
+        <label>اسم المستخدم<input name="user" required autocomplete="username" dir="ltr"></label>
+        <label>كلمة المرور (١٠ أحرف على الأقل)<input type="password" name="pass" required minlength="10" autocomplete="new-password" dir="ltr"></label>
+        <label>تأكيد كلمة المرور<input type="password" name="pass2" required minlength="10" autocomplete="new-password" dir="ltr"></label>
+        <button class="btn">إنشاء الحساب</button>
+      </form>
+    </main>
+    <?php
+    render_foot();
+    exit;
+}
+
+/* ---------- Login ---------- */
+if ($action === 'logout') {
+    check_csrf();
+    $_SESSION = [];
+    session_destroy();
+    go();
+}
+
+if (empty($_SESSION['admin'])) {
+    $error = '';
+    $fails = json_read('login_fail.json', []);
+    $key = hash('sha256', $ip);
+    $recent = array_filter((array)($fails[$key] ?? []), fn($t) => $t > time() - 900);
+    $locked = count($recent) >= 5;
+
+    if ($action === 'login') {
+        check_csrf();
+        if ($locked) {
+            $error = 'محاولات كثيرة. حاول مرة أخرى بعد ١٥ دقيقة.';
+        } else {
+            $user = (string)($_POST['user'] ?? '');
+            $pass = (string)($_POST['pass'] ?? '');
+            if (hash_equals($admin['user'], $user) && password_verify($pass, $admin['hash'])) {
+                json_update('login_fail.json', [], function ($f) use ($key) { unset($f[$key]); return $f; });
+                session_regenerate_id(true);
+                $_SESSION['admin'] = $admin['user'];
+                go();
+            }
+            json_update('login_fail.json', [], function ($f) use ($key) {
+                $f = is_array($f) ? $f : [];
+                $f[$key] = array_values(array_filter((array)($f[$key] ?? []), fn($t) => $t > time() - 900));
+                $f[$key][] = time();
+                return $f;
+            });
+            sleep(1);
+            $error = 'اسم المستخدم أو كلمة المرور غير صحيحة.';
+        }
+    }
+    render_head('تسجيل الدخول');
+    ?>
+    <main class="auth">
+      <form method="post" class="card">
+        <h1>لوحة التحكم</h1>
+        <?php if ($error): ?><p class="alert err"><?= h($error) ?></p><?php endif; ?>
+        <input type="hidden" name="action" value="login">
+        <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+        <label>اسم المستخدم<input name="user" required autocomplete="username" dir="ltr"></label>
+        <label>كلمة المرور<input type="password" name="pass" required autocomplete="current-password" dir="ltr"></label>
+        <button class="btn">دخول</button>
+      </form>
+    </main>
+    <?php
+    render_foot();
+    exit;
+}
+
+/* ---------- Logged-in actions ---------- */
+if ($action !== '') {
+    check_csrf();
+
+    if ($action === 'status' || $action === 'delete') {
+        $id = (string)($_POST['id'] ?? '');
+        $to = ($_POST['to'] ?? '') === 'done' ? 'done' : 'new';
+        json_update('inquiries.json', [], function ($list) use ($id, $action, $to) {
+            $out = [];
+            foreach ((array)$list as $row) {
+                if (($row['id'] ?? '') === $id) {
+                    if ($action === 'delete') continue;
+                    $row['status'] = $to;
+                }
+                $out[] = $row;
+            }
+            return $out;
+        });
+        flash($action === 'delete' ? 'تم حذف الطلب.' : 'تم تحديث حالة الطلب.');
+        go(http_build_query(['tab' => 'inquiries', 'f' => $_POST['f'] ?? 'all']));
+    }
+
+    if ($action === 'upload_profile') {
+        $f = $_FILES['profile'] ?? null;
+        if (!$f || ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            $err = $f['error'] ?? UPLOAD_ERR_NO_FILE;
+            flash($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE
+                ? 'الملف أكبر من الحد المسموح على الاستضافة.'
+                : 'لم يتم رفع الملف. اختر ملف PDF وحاول مرة أخرى.', 'err');
+            go('tab=profile');
+        }
+        if ($f['size'] > MAX_PROFILE_BYTES) {
+            flash('الملف أكبر من ' . fmt_size(MAX_PROFILE_BYTES) . '.', 'err');
+            go('tab=profile');
+        }
+        $head = (string)file_get_contents($f['tmp_name'], false, null, 0, 5);
+        $mime = function_exists('finfo_open') ? (string)finfo_file(finfo_open(FILEINFO_MIME_TYPE), $f['tmp_name']) : 'application/pdf';
+        if ($head !== '%PDF-' || stripos($mime, 'pdf') === false) {
+            flash('الملف لازم يكون PDF.', 'err');
+            go('tab=profile');
+        }
+        $name = 'profile-' . gmdate('Ymd-His') . '-' . bin2hex(random_bytes(3)) . '.pdf';
+        $dest = data_dir() . '/uploads/' . $name;
+        if (!move_uploaded_file($f['tmp_name'], $dest)) {
+            flash('تعذر حفظ الملف على السيرفر.', 'err');
+            go('tab=profile');
+        }
+        @chmod($dest, 0640);
+        $old = profile_info();
+        json_update('profile.json', null, fn() => [
+            'file' => $name,
+            'original' => clean_text($f['name'] ?? '', 200),
+            'size' => (int)$f['size'],
+            'uploaded' => gmdate('c'),
+            'by' => $_SESSION['admin'],
+            'previous' => $old ? basename($old['file']) : null,
+        ]);
+        // Keep only the current and the previous version.
+        $keep = [$name, $old ? basename($old['file']) : ''];
+        foreach (glob(data_dir() . '/uploads/profile-*.pdf') ?: [] as $p) {
+            if (!in_array(basename($p), $keep, true)) @unlink($p);
+        }
+        flash('تم رفع الملف التعريفي الجديد، وهو الآن متاح على الموقع.');
+        go('tab=profile');
+    }
+
+    if ($action === 'restore_profile') {
+        $info = json_read('profile.json', null);
+        $prev = $info['previous'] ?? null;
+        if ($prev && is_file(data_dir() . '/uploads/' . basename($prev))) {
+            json_update('profile.json', null, fn() => [
+                'file' => basename($prev),
+                'original' => 'النسخة السابقة',
+                'size' => filesize(data_dir() . '/uploads/' . basename($prev)),
+                'uploaded' => gmdate('c'),
+                'by' => $_SESSION['admin'],
+                'previous' => $info['file'],
+            ]);
+            flash('تم الرجوع للنسخة السابقة.');
+        }
+        go('tab=profile');
+    }
+
+    if ($action === 'remove_profile') {
+        json_update('profile.json', null, fn($i) => $i ? array_merge($i, ['file' => '', 'previous' => $i['file']]) : null);
+        flash('تم إخفاء الملف التعريفي من الموقع. يمكنك استرجاعه من "النسخة السابقة".');
+        go('tab=profile');
+    }
+
+    if ($action === 'settings') {
+        $email = clean_text($_POST['notify_email'] ?? '', 160);
+        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            flash('البريد الإلكتروني غير صحيح.', 'err');
+        } else {
+            json_update('settings.json', [], fn($s) => array_merge((array)$s, ['notify_email' => $email]));
+            flash('تم حفظ الإعدادات.');
+        }
+        go('tab=settings');
+    }
+
+    if ($action === 'password') {
+        $cur = (string)($_POST['current'] ?? '');
+        $new = (string)($_POST['new'] ?? '');
+        $new2 = (string)($_POST['new2'] ?? '');
+        if (!password_verify($cur, $admin['hash'])) {
+            flash('كلمة المرور الحالية غير صحيحة.', 'err');
+        } elseif (mb_strlen($new) < 10 || $new !== $new2) {
+            flash('كلمة المرور الجديدة لازم تكون ١٠ أحرف على الأقل ومتطابقة.', 'err');
+        } else {
+            json_update('admin.json', null, fn($a) => array_merge((array)$a, ['hash' => password_hash($new, PASSWORD_DEFAULT)]));
+            session_regenerate_id(true);
+            flash('تم تغيير كلمة المرور.');
+        }
+        go('tab=settings');
+    }
+
+    go();
+}
+
+/* ---------- CSV export ---------- */
+if (($_GET['export'] ?? '') === 'csv') {
+    $rows = json_read('inquiries.json', []);
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="inquiries-' . date('Y-m-d') . '.csv"');
+    $out = fopen('php://output', 'w');
+    fwrite($out, "\xEF\xBB\xBF"); // BOM so Excel shows Arabic correctly
+    fputcsv($out, ['التاريخ', 'الحالة', 'الاسم', 'الجوال', 'البريد', 'الموقع', 'الكمية م3', 'الخدمة', 'تاريخ الصب', 'التفاصيل']);
+    foreach ($rows as $r) {
+        $cells = [fmt_time($r['created'] ?? ''), ($r['status'] ?? '') === 'done' ? 'تم' : 'جديد',
+            $r['name'] ?? '', $r['phone'] ?? '', $r['email'] ?? '', $r['location'] ?? '', $r['qty'] ?? '',
+            $r['service'] ?? '', $r['date'] ?? '', $r['notes'] ?? ''];
+        // Stop spreadsheet formula injection.
+        $cells = array_map(fn($c) => preg_match('/^[=+\-@]/', (string)$c) ? "'" . $c : $c, $cells);
+        fputcsv($out, $cells);
+    }
+    fclose($out);
+    exit;
+}
+
+/* ---------- Dashboard ---------- */
+$tab = $_GET['tab'] ?? 'inquiries';
+if (!in_array($tab, ['inquiries', 'profile', 'settings'], true)) $tab = 'inquiries';
+$all = json_read('inquiries.json', []);
+$newCount = count(array_filter($all, fn($r) => ($r['status'] ?? 'new') === 'new'));
+$flash = $_SESSION['flash'] ?? null;
+unset($_SESSION['flash']);
+
+render_head('لوحة التحكم');
+?>
+<header class="top">
+  <div class="wrap top-in">
+    <a href="./" class="brand">السديس · لوحة التحكم</a>
+    <nav class="tabs">
+      <a href="?tab=inquiries" class="<?= $tab === 'inquiries' ? 'on' : '' ?>">الطلبات<?php if ($newCount): ?> <span class="badge"><?= $newCount ?></span><?php endif; ?></a>
+      <a href="?tab=profile" class="<?= $tab === 'profile' ? 'on' : '' ?>">الملف التعريفي</a>
+      <a href="?tab=settings" class="<?= $tab === 'settings' ? 'on' : '' ?>">الإعدادات</a>
+    </nav>
+    <form method="post" class="logout">
+      <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+      <button name="action" value="logout" class="link">خروج</button>
+    </form>
+  </div>
+</header>
+<main class="wrap">
+<?php if ($flash): ?><p class="alert <?= $flash[1] === 'err' ? 'err' : 'ok' ?>"><?= h($flash[0]) ?></p><?php endif; ?>
+
+<?php if ($tab === 'inquiries'):
+    $f = $_GET['f'] ?? 'all';
+    $q = trim((string)($_GET['q'] ?? ''));
+    $rows = array_values(array_filter($all, function ($r) use ($f, $q) {
+        if ($f !== 'all' && ($r['status'] ?? 'new') !== $f) return false;
+        if ($q !== '') {
+            $hay = mb_strtolower(implode(' ', [$r['name'] ?? '', $r['phone'] ?? '', $r['email'] ?? '', $r['location'] ?? '', $r['notes'] ?? '']));
+            if (mb_strpos($hay, mb_strtolower($q)) === false) return false;
+        }
+        return true;
+    }));
+?>
+  <div class="bar">
+    <h1>طلبات العملاء</h1>
+    <a class="btn ghost" href="?export=csv">تنزيل Excel (CSV)</a>
+  </div>
+  <form class="filters" method="get">
+    <input type="hidden" name="tab" value="inquiries">
+    <div class="seg">
+      <?php foreach (['all' => 'الكل (' . count($all) . ')', 'new' => 'جديدة (' . $newCount . ')', 'done' => 'تمت (' . (count($all) - $newCount) . ')'] as $k => $label): ?>
+        <a href="?<?= h(http_build_query(['tab' => 'inquiries', 'f' => $k, 'q' => $q])) ?>" class="<?= $f === $k ? 'on' : '' ?>"><?= h($label) ?></a>
+      <?php endforeach; ?>
+    </div>
+    <input type="hidden" name="f" value="<?= h($f) ?>">
+    <input type="search" name="q" value="<?= h($q) ?>" placeholder="بحث بالاسم أو الجوال…">
+  </form>
+
+  <?php if (!$rows): ?>
+    <p class="empty"><?= $all ? 'لا توجد طلبات مطابقة.' : 'لا توجد طلبات حتى الآن. ستظهر هنا أول ما يرسل عميل نموذج الطلب من الموقع.' ?></p>
+  <?php endif; ?>
+
+  <div class="list">
+  <?php foreach ($rows as $r):
+      $done = ($r['status'] ?? 'new') === 'done';
+      $waNum = preg_replace('/\D/', '', $r['phone'] ?? '');
+      if (strpos($waNum, '05') === 0) $waNum = '966' . substr($waNum, 1);
+  ?>
+    <article class="item <?= $done ? 'done' : '' ?>">
+      <div class="item-head">
+        <div>
+          <span class="pill <?= $done ? 'pill-done' : 'pill-new' ?>"><?= $done ? 'تم' : 'جديد' ?></span>
+          <strong><?= h($r['name'] ?? '') ?></strong>
+        </div>
+        <time><?= h(fmt_time($r['created'] ?? '')) ?></time>
+      </div>
+      <dl>
+        <dt>الجوال</dt><dd dir="ltr"><a href="tel:<?= h($r['phone'] ?? '') ?>"><?= h($r['phone'] ?? '') ?></a>
+          <?php if ($waNum): ?> · <a href="https://wa.me/<?= h($waNum) ?>" target="_blank" rel="noopener">WhatsApp</a><?php endif; ?></dd>
+        <?php if (!empty($r['email'])): ?><dt>البريد</dt><dd dir="ltr"><a href="mailto:<?= h($r['email']) ?>"><?= h($r['email']) ?></a></dd><?php endif; ?>
+        <?php if (!empty($r['service'])): ?><dt>الخدمة</dt><dd><?= h($r['service']) ?></dd><?php endif; ?>
+        <?php if (!empty($r['qty'])): ?><dt>الكمية</dt><dd><?= h($r['qty']) ?> م³</dd><?php endif; ?>
+        <?php if (!empty($r['location'])): ?><dt>الموقع</dt><dd><?= h($r['location']) ?></dd><?php endif; ?>
+        <?php if (!empty($r['date'])): ?><dt>تاريخ الصب</dt><dd><?= h($r['date']) ?></dd><?php endif; ?>
+      </dl>
+      <?php if (!empty($r['notes'])): ?><p class="notes"><?= nl2br(h($r['notes'])) ?></p><?php endif; ?>
+      <form method="post" class="actions">
+        <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+        <input type="hidden" name="id" value="<?= h($r['id'] ?? '') ?>">
+        <input type="hidden" name="f" value="<?= h($f) ?>">
+        <input type="hidden" name="to" value="<?= $done ? 'new' : 'done' ?>">
+        <button name="action" value="status" class="btn small<?= $done ? ' ghost' : '' ?>"><?= $done ? 'إرجاع كجديد' : 'تم التواصل ✓' ?></button>
+        <button name="action" value="delete" class="btn small danger" onclick="return confirm('حذف هذا الطلب نهائياً؟')">حذف</button>
+      </form>
+    </article>
+  <?php endforeach; ?>
+  </div>
+
+<?php elseif ($tab === 'profile'):
+    $info = profile_info();
+    $pinfo = json_read('profile.json', null);
+    $hasPrev = $pinfo && !empty($pinfo['previous']) && is_file(data_dir() . '/uploads/' . basename($pinfo['previous']));
+?>
+  <h1>الملف التعريفي</h1>
+  <section class="card">
+    <h2>الملف الحالي على الموقع</h2>
+    <?php if ($info): ?>
+      <p>رُفع في <strong><?= h(fmt_time($info['uploaded'])) ?></strong> · <?= h(fmt_size((int)$info['size'])) ?><?php if (!empty($info['original'])): ?> · <span class="muted"><?= h($info['original']) ?></span><?php endif; ?></p>
+      <p class="row"><a class="btn ghost" href="../profile.php" target="_blank" rel="noopener">عرض الملف</a>
+        <form method="post" class="inline"><input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+          <button name="action" value="remove_profile" class="btn ghost danger" onclick="return confirm('إخفاء الملف التعريفي من الموقع؟')">إخفاء من الموقع</button></form></p>
+    <?php else: ?>
+      <p class="muted">لا يوجد ملف تعريفي حالياً، فروابط الملف التعريفي مخفية من الموقع.</p>
+    <?php endif; ?>
+  </section>
+
+  <section class="card">
+    <h2>رفع ملف تعريفي جديد</h2>
+    <p class="muted">PDF فقط، حتى <?= h(fmt_size(MAX_PROFILE_BYTES)) ?>. الملف الجديد يحل محل الحالي فوراً، والنسخة السابقة تُحفظ احتياطياً.</p>
+    <form method="post" enctype="multipart/form-data" class="upload">
+      <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+      <input type="hidden" name="action" value="upload_profile">
+      <input type="file" name="profile" accept="application/pdf,.pdf" required>
+      <button class="btn">رفع ونشر</button>
+    </form>
+  </section>
+
+  <?php if ($hasPrev): ?>
+  <section class="card">
+    <h2>النسخة السابقة</h2>
+    <form method="post"><input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+      <button name="action" value="restore_profile" class="btn ghost">الرجوع للنسخة السابقة</button></form>
+  </section>
+  <?php endif; ?>
+
+<?php else: $s = settings(); ?>
+  <h1>الإعدادات</h1>
+  <section class="card">
+    <h2>إشعار بالبريد عند وصول طلب جديد</h2>
+    <form method="post" class="stack">
+      <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+      <input type="hidden" name="action" value="settings">
+      <label>البريد الإلكتروني (اختياري)<input type="email" name="notify_email" value="<?= h($s['notify_email'] ?? '') ?>" dir="ltr" placeholder="sales@surmx.co"></label>
+      <p class="muted small">قد تصل الرسائل إلى مجلد Spam في البداية. الطلبات تُحفظ هنا دائماً حتى لو لم يصل البريد.</p>
+      <button class="btn">حفظ</button>
+    </form>
+  </section>
+  <section class="card">
+    <h2>تغيير كلمة المرور</h2>
+    <form method="post" class="stack">
+      <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+      <input type="hidden" name="action" value="password">
+      <label>كلمة المرور الحالية<input type="password" name="current" required autocomplete="current-password" dir="ltr"></label>
+      <label>كلمة المرور الجديدة (١٠ أحرف على الأقل)<input type="password" name="new" required minlength="10" autocomplete="new-password" dir="ltr"></label>
+      <label>تأكيد كلمة المرور الجديدة<input type="password" name="new2" required minlength="10" autocomplete="new-password" dir="ltr"></label>
+      <button class="btn">تغيير</button>
+    </form>
+  </section>
+<?php endif; ?>
+</main>
+<?php
+render_foot();
+
+/* ---------- Layout ---------- */
+function render_head(string $title): void
+{ ?>
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title><?= h($title) ?> · السديس</title>
+<style>
+:root{--green:#078428;--green-d:#055E1C;--orange:#F2A52A;--ink:#16201A;--paper:#F3F2EE;--muted:#5A625C;--line:#E2E2DC;--red:#B42318}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:var(--paper);color:var(--ink);line-height:1.6}
+a{color:var(--green)}
+h1{font-size:24px;margin:0 0 16px}h2{font-size:17px;margin:0 0 10px}
+.wrap{max-width:960px;margin:0 auto;padding:0 16px}
+main.wrap{padding-top:20px;padding-bottom:60px}
+.top{background:var(--ink);color:#fff;border-top:5px solid var(--green)}
+.top-in{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-top:12px;padding-bottom:12px}
+.brand{color:#fff;text-decoration:none;font-weight:700}
+.tabs{display:flex;gap:4px;flex:1;flex-wrap:wrap}
+.tabs a{color:#C3CBC5;text-decoration:none;padding:8px 12px;border-radius:6px}
+.tabs a.on{background:rgba(255,255,255,.12);color:#fff}
+.badge{background:var(--orange);color:var(--ink);font-size:12px;font-weight:700;border-radius:10px;padding:1px 7px}
+.logout{margin:0}.link{background:none;border:0;color:#C3CBC5;cursor:pointer;font:inherit;padding:8px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:16px}
+.auth{min-height:100vh;display:grid;place-items:center;padding:20px}
+.auth .card{width:100%;max-width:380px;display:flex;flex-direction:column;gap:12px;border-top:5px solid var(--green)}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+input,select{font:inherit;padding:11px 12px;border:1px solid #C9CBC4;border-radius:8px;background:#fff;color:var(--ink);min-height:44px}
+input:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--orange);outline-offset:1px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--green);color:#fff;border:0;border-radius:8px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;min-height:44px}
+.btn:hover{background:var(--green-d);color:#fff}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid #C9CBC4}
+.btn.ghost:hover{background:var(--paper)}
+.btn.danger{color:var(--red)}
+.btn.small{padding:6px 12px;font-size:14px;min-height:38px}
+.btn.small.danger{background:#fff;border:1px solid #F1C6C2}
+.alert{padding:12px 14px;border-radius:8px;margin:0 0 16px}
+.alert.ok{background:#E7F4EA;color:#0B5A20}.alert.err{background:#FDECEA;color:var(--red)}
+.muted{color:var(--muted)}.small{font-size:13px}
+.bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.bar h1{margin:0}
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.filters input[type=search]{flex:1;min-width:200px}
+.seg{display:flex;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg a{padding:10px 14px;text-decoration:none;color:var(--muted);font-size:14px}
+.seg a.on{background:var(--ink);color:#fff}
+.empty{background:#fff;border:1px dashed #C9CBC4;border-radius:10px;padding:30px;text-align:center;color:var(--muted)}
+.list{display:flex;flex-direction:column;gap:12px}
+.item{background:#fff;border:1px solid var(--line);border-inline-start:5px solid var(--orange);border-radius:10px;padding:16px}
+.item.done{border-inline-start-color:#B9C4BC;opacity:.85}
+.item-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;margin-bottom:8px}
+.item-head time{color:var(--muted);font-size:13px}
+.pill{font-size:12px;font-weight:700;border-radius:20px;padding:2px 10px;margin-inline-end:6px}
+.pill-new{background:#FFF1D6;color:#8A5A00}.pill-done{background:#E7F4EA;color:#0B5A20}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:15px}
+dt{color:var(--muted)}dd{margin:0;text-align:start}
+dd[dir=ltr]{text-align:right}
+.notes{background:var(--paper);border-radius:8px;padding:10px 12px;margin:10px 0 0;font-size:15px;white-space:normal}
+.actions{display:flex;gap:8px;margin-top:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.inline{display:inline;margin:0}
+.upload{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.upload input[type=file]{flex:1;min-width:220px}
+.stack{display:flex;flex-direction:column;gap:12px;max-width:420px}
+@media (max-width:640px){.top-in{gap:8px}.brand{flex:1}.tabs{order:3;flex-basis:100%;flex-wrap:nowrap;overflow-x:auto}.tabs a{white-space:nowrap}}
+</style>
+</head>
+<body>
+<?php }
+
+function render_foot(): void
+{ ?>
+</body>
+</html>
+<?php }
