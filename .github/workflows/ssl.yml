@@ -69,8 +69,9 @@ jobs:
           cat > hooks/auth.sh <<'EOF'
           #!/bin/bash
           set -e
+          DIR="$(cd "$(dirname "$0")" && pwd)"
           printf '%s' "$CERTBOT_VALIDATION" > "/tmp/$CERTBOT_TOKEN"
-          "$GITHUB_WORKSPACE/hooks/ftp.sh" "mkdir -p -f .well-known/acme-challenge; put /tmp/$CERTBOT_TOKEN -o .well-known/acme-challenge/$CERTBOT_TOKEN"
+          "$DIR/ftp.sh" "mkdir -p -f .well-known/acme-challenge; put /tmp/$CERTBOT_TOKEN -o .well-known/acme-challenge/$CERTBOT_TOKEN"
           # Wait until the file is reachable over plain HTTP
           for i in $(seq 1 12); do
             got=$(curl -s -m 10 "http://$CERTBOT_DOMAIN/.well-known/acme-challenge/$CERTBOT_TOKEN" || true)
@@ -82,7 +83,8 @@ jobs:
           EOF
           cat > hooks/cleanup.sh <<'EOF'
           #!/bin/bash
-          "$GITHUB_WORKSPACE/hooks/ftp.sh" "rm -f .well-known/acme-challenge/$CERTBOT_TOKEN" || true
+          DIR="$(cd "$(dirname "$0")" && pwd)"
+          "$DIR/ftp.sh" "rm -f .well-known/acme-challenge/$CERTBOT_TOKEN" || true
           EOF
           chmod +x hooks/*.sh
           echo "FTP_USERNAME=$FTP_USERNAME" >> "$GITHUB_ENV"
@@ -93,7 +95,9 @@ jobs:
         run: |
           STAGING=""
           [ "${{ inputs.staging }}" = "true" ] && STAGING="--staging"
-          if ! sudo -E certbot certonly $STAGING --non-interactive --agree-tos \
+          LE="$RUNNER_TEMP/le"; mkdir -p "$LE"
+          if ! certbot certonly $STAGING \
+            --config-dir "$LE/config" --work-dir "$LE/work" --logs-dir "$LE/logs" --non-interactive --agree-tos \
             --register-unsafely-without-email \
             --manual --preferred-challenges http \
             --manual-auth-hook "$GITHUB_WORKSPACE/hooks/auth.sh" \
@@ -106,8 +110,7 @@ jobs:
             exit 1
           fi
           cat /tmp/certbot.out
-          sudo cp -L /etc/letsencrypt/live/site/cert.pem /etc/letsencrypt/live/site/privkey.pem /etc/letsencrypt/live/site/chain.pem .
-          sudo chown "$USER" cert.pem privkey.pem chain.pem
+          cp -L "$LE/config/live/site/cert.pem" "$LE/config/live/site/privkey.pem" "$LE/config/live/site/chain.pem" .
           openssl x509 -in cert.pem -noout -subject -enddate -ext subjectAltName
 
       - name: Install certificate in cPanel
