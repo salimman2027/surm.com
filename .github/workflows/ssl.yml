@@ -91,6 +91,13 @@ jobs:
           echo "::add-mask::$FTP_PASSWORD"
           echo "FTP_PASSWORD=$FTP_PASSWORD" >> "$GITHUB_ENV"
 
+      - name: Restore saved certificate
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/le
+          key: le-${{ env.DOMAIN }}-${{ github.run_id }}
+          restore-keys: le-${{ env.DOMAIN }}-
+
       - name: Get certificate from Let's Encrypt
         run: |
           STAGING=""
@@ -102,6 +109,7 @@ jobs:
             --manual --preferred-challenges http \
             --manual-auth-hook "$GITHUB_WORKSPACE/hooks/auth.sh" \
             --manual-cleanup-hook "$GITHUB_WORKSPACE/hooks/cleanup.sh" \
+            --keep-until-expiring --expand \
             --cert-name site $DOMAINS > /tmp/certbot.out 2>&1; then
             cat /tmp/certbot.out
             # Show the important lines as annotations (visible without opening the log)
@@ -113,17 +121,31 @@ jobs:
           cp -L "$LE/config/live/site/cert.pem" "$LE/config/live/site/privkey.pem" "$LE/config/live/site/chain.pem" .
           openssl x509 -in cert.pem -noout -subject -enddate -ext subjectAltName
 
+      - name: Save certificate for next runs
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/le
+          key: le-${{ env.DOMAIN }}-${{ github.run_id }}
+
       - name: Install certificate in cPanel
         env:
           TOKEN: ${{ secrets.CPANEL_TOKEN }}
         run: |
-          res=$(curl -s -m 60 -H "Authorization: cpanel $CPANEL_USER:$TOKEN" \
+          res=$(curl -s -m 60 -w '\nHTTP_STATUS:%{http_code}' -H "Authorization: cpanel $CPANEL_USER:$TOKEN" \
             "https://$CPANEL_HOST:2083/execute/SSL/install_ssl" \
             --data-urlencode "domain=$DOMAIN" \
             --data-urlencode "cert@cert.pem" \
             --data-urlencode "key@privkey.pem" \
             --data-urlencode "cabundle@chain.pem")
-          echo "$res" | python3 -c "
+          code=$(printf '%s' "$res" | tail -1 | sed 's/HTTP_STATUS://')
+          body=$(printf '%s' "$res" | sed '$d')
+          echo "::notice::cPanel answered HTTP $code (token length ${#TOKEN}, user length ${#CPANEL_USER})"
+          if ! printf '%s' "$body" | python3 -c 'import sys,json; json.load(sys.stdin)' 2>/dev/null; then
+            snippet=$(printf '%s' "$body" | tr '\n' ' ' | sed -e 's/<[^>]*>/ /g' -e 's/  */ /g' | head -c 250)
+            echo "::error::cPanel reply (HTTP $code): $snippet"
+          fi
+          printf '%s' "$body" | python3 -c "
           import sys, json
           try:
               r = json.load(sys.stdin)
