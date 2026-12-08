@@ -9,11 +9,6 @@ name: SSL certificate (Let's Encrypt → cPanel)
 #                    (it must open into public_html)
 
 on:
-  push:
-    branches: [main]
-    paths: [".github/workflows/ssl.yml"]
-  schedule:
-    - cron: "17 2 1,15 * *"
   workflow_dispatch:
     inputs:
       staging:
@@ -149,25 +144,8 @@ jobs:
               echo "::notice::cPanel API did not work (HTTP $code). Trying the on-server installer."
             fi
           fi
-          # Way 2: upload over FTPS; site/api/ssl-install.php runs cPanel's uapi tool on the server
           if [ $installed = 0 ]; then
-            # Wait until the site deploy has put the installer on the server (up to ~5 minutes)
-            for i in $(seq 1 30); do
-              curl -s -m 15 -X POST "http://$DOMAIN/api/ssl-install.php" | grep -q 'nothing to install' && break
-              sleep 10
-            done
-            CODE=$(openssl rand -hex 32)
-            echo "::add-mask::$CODE"
-            printf '%s' "$CODE" > nonce.txt
-            hooks/ftp.sh "mkdir -p -f inc/ssl-drop; put cert.pem -o inc/ssl-drop/cert.pem; put privkey.pem -o inc/ssl-drop/privkey.pem; put chain.pem -o inc/ssl-drop/chain.pem; put nonce.txt -o inc/ssl-drop/nonce.txt"
-            rm -f nonce.txt
-            out=$(curl -s -m 90 -X POST -H "X-Install-Code: $CODE" "http://$DOMAIN/api/ssl-install.php" || true)
-            if printf '%s' "$out" | grep -q '"ok":true'; then
-              echo "::notice::Certificate installed by the on-server installer ✅"; installed=1
-            else
-              echo "::error::On-server installer: $(printf '%s' "$out" | head -c 300)"
-              hooks/ftp.sh "rm -f inc/ssl-drop/cert.pem inc/ssl-drop/privkey.pem inc/ssl-drop/chain.pem inc/ssl-drop/nonce.txt" || true
-            fi
+            echo "::error::cPanel API refused the certificate (GoDaddy blocks it from outside). Install it another way."
           fi
           rm -f privkey.pem
           [ $installed = 1 ]
