@@ -17,10 +17,31 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check FTP server name
+        env:
+          RAW: ${{ secrets.FTP_SERVER }}
+        run: |
+          # Clean common copy/paste mistakes: spaces, ftp:// or https://, trailing path or port.
+          HOST=$(printf '%s' "$RAW" | tr -d '[:space:]' | sed -E 's#^[a-zA-Z]+://##; s#[/:].*$##')
+          if [ -z "$HOST" ]; then echo "::error::FTP_SERVER secret is empty"; exit 1; fi
+          [ "$HOST" != "$(printf '%s' "$RAW")" ] && echo "::warning::FTP_SERVER had extra characters; they were removed"
+          echo "Host length: ${#HOST}"
+          if getent hosts "$HOST" > /dev/null; then
+            echo "FTP_SERVER resolves to: $(getent hosts "$HOST" | awk '{print $1}' | head -1)"
+          else
+            echo "::error::FTP_SERVER does not resolve. Check the secret value."
+            echo "Reference lookups:"
+            getent hosts p3plzcpnl505028.prod.phx3.secureserver.net || echo "  cPanel host: no answer"
+            getent hosts ftp.surmx.co || echo "  ftp.surmx.co: no answer"
+            getent hosts surmx.co || echo "  surmx.co: no answer"
+            exit 1
+          fi
+          echo "FTP_HOST=$HOST" >> "$GITHUB_ENV"
+
       - name: Upload site/ to public_html
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
-          server: ${{ secrets.FTP_SERVER }}
+          server: ${{ env.FTP_HOST }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
