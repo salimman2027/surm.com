@@ -7,10 +7,19 @@ W=$(mktemp -d); ROOT="$W/public_html"; DATA="$W/sudais_data"
 cp -r site "$ROOT"; rm -f "$ROOT/inc/db-config.php"; mkdir -p "$DATA"
 B=http://127.0.0.1:8098; J="$W/cookies"; fails=0
 ok(){ echo "PASS: $1"; }; bad(){ echo "::error::FAIL: $1"; fails=$((fails+1)); }
-start(){ (cd "$ROOT" && php -S 127.0.0.1:8098 >"$W/php.log" 2>&1 &) ; sleep 1; }
+mkdir -p "$W/sess"
+start(){ (cd "$ROOT" && php -d session.save_path="$W/sess" -d display_errors=0 -d log_errors=1 -d error_log="$W/php-errors.log" -S 127.0.0.1:8098 >"$W/php.log" 2>&1 &) ; sleep 1; }
 stop(){ pkill -f "php -S 127.0.0.1:8098" || true; sleep 1; }
 csrf(){ curl -s -b "$J" -c "$J" "$B/sudais-admin/$1" | grep -o 'name="csrf" value="[a-f0-9]*"' | head -1 | sed 's/.*value="//;s/"//'; }
-login(){ rm -f "$J"; T=$(csrf); curl -s -b "$J" -c "$J" -o /dev/null -d action=login -d csrf="$T" -d user=tester -d pass=TestPass12345 "$B/sudais-admin/"; }
+login(){
+  rm -f "$J"; T=$(csrf)
+  curl -s -b "$J" -c "$J" -o /dev/null -d action=login -d csrf="$T" -d user=tester -d pass=TestPass12345 "$B/sudais-admin/"
+  if curl -s -b "$J" "$B/sudais-admin/" | grep -q 'طلبات العملاء'; then ok "admin login"; else
+    bad "admin login (csrf='${T:0:6}')"
+    echo "::error::page: $(curl -s -b "$J" "$B/sudais-admin/" | grep -oE '<h1>[^<]*|alert (ok|err)">[^<]*' | tr '\n' ' ' | head -c 200)"
+    [ -f "$W/php-errors.log" ] && echo "::error::php: $(tail -3 "$W/php-errors.log" | tr '\n' ' ' | head -c 300)"
+  fi
+}
 
 # Admin account created directly (the real setup code is secret)
 php -r 'file_put_contents($argv[1]."/admin.json", json_encode(["user"=>"tester","hash"=>password_hash("TestPass12345", PASSWORD_DEFAULT)]));' "$DATA"
