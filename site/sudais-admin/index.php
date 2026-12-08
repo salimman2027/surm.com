@@ -867,6 +867,7 @@ render_head('لوحة التحكم');
       <p><span class="pill pill-done">متصل</span> قاعدة بيانات <b>MySQL</b> — <?= $cnt ?> طلب محفوظ.</p>
     <?php elseif (db_configured()): ?>
       <p><span class="pill pill-new">غير متصل</span> قاعدة البيانات مضبوطة لكن الاتصال فشل، والموقع يعمل الآن بالملفات. تأكد من اسم قاعدة البيانات والمستخدم وكلمة المرور.</p>
+      <?php if (!empty($GLOBALS['DB_ERROR'])): ?><p class="muted small" dir="ltr"><?= h(substr((string)$GLOBALS['DB_ERROR'], 0, 300)) ?></p><?php endif; ?>
     <?php else: ?>
       <p><span class="pill pill-new">ملفات</span> البيانات محفوظة في ملفات على السيرفر. أضف بيانات قاعدة البيانات في GitHub لتفعيل MySQL.</p>
     <?php endif; ?>

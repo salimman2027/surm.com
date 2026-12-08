@@ -27,6 +27,8 @@ jobs:
           if [ -n "$DB_NAME" ] && [ -n "$DB_USER" ]; then
             php -r 'echo "<?php\n// Written by the deploy workflow from GitHub secrets. Do not edit or commit.\nreturn " . var_export(["host" => getenv("DB_HOST") ?: "localhost", "name" => getenv("DB_NAME"), "user" => getenv("DB_USER"), "pass" => getenv("DB_PASS")], true) . ";\n";' > site/inc/db-config.php
             php -l site/inc/db-config.php > /dev/null && echo "::notice::Database settings written (MySQL enabled)"
+            for v in DB_NAME DB_USER; do val="${!v}"; case "$val" in *_*) pre="has a prefix_";; *) pre="NO prefix_";; esac; [ "$val" != "$(printf '%s' "$val" | tr -d '[:space:]')" ] && pre="$pre, HAS SPACES"; echo "::notice::$v: ${#val} chars, $pre"; done
+            echo "::notice::DB_PASS: ${#DB_PASS} chars; DB_HOST: ${DB_HOST:-localhost (default)}"
           else
             echo "::notice::No DB_NAME / DB_USER secrets: the site keeps using files"
           fi

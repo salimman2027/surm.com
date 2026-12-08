@@ -128,6 +128,7 @@ function db(): ?PDO
     } catch (Throwable $e) {
         error_log('[sudais] database unavailable, using files: ' . $e->getMessage());
         $GLOBALS['DB_ERROR'] = $e->getMessage();
+        $GLOBALS['DB_ERROR_CODE'] = ($e instanceof PDOException && isset($e->errorInfo[1])) ? (int)$e->errorInfo[1] : (int)$e->getCode();
         $pdo = null;
     }
     return $pdo;
