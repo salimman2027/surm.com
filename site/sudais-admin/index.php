@@ -692,7 +692,36 @@ render_head('لوحة التحكم');
 ?>
   <h1>محتوى الموقع</h1>
   <p class="muted">التغييرات تظهر على الموقع خلال دقيقة. الخانات الفارغة تبقى كما هي على الموقع.</p>
-  <nav class="jump"><a href="#fields">البيانات</a><a href="#lines">خطوط الإنتاج</a><a href="#fleet">المعدات</a><a href="#docs">المستندات</a><a href="#certs">الشهادات</a><a href="#clients">العملاء</a></nav>
+  <nav class="jump subtabs"><a href="#fields">البيانات</a><a href="#lines">خطوط الإنتاج</a><a href="#fleet">المعدات</a><a href="#docs">المستندات</a><a href="#certs">الشهادات</a><a href="#clients">العملاء</a></nav>
+
+  <script>
+  (function () {
+    var ids = ['fields', 'lines', 'fleet', 'docs', 'certs', 'clients'];
+    function show() {
+      var cur = (location.hash || '').slice(1);
+      if (ids.indexOf(cur) < 0) cur = 'fields';
+      ids.forEach(function (id) {
+        var sec = document.getElementById(id);
+        if (sec) sec.hidden = id !== cur;
+      });
+      document.querySelectorAll('.subtabs a').forEach(function (a) {
+        a.classList.toggle('on', a.getAttribute('href') === '#' + cur);
+      });
+    }
+    document.addEventListener('DOMContentLoaded', function () {
+      show();
+      document.querySelectorAll('.subtabs a').forEach(function (a) {
+        a.addEventListener('click', function (e) {
+          e.preventDefault();
+          history.replaceState(null, '', a.getAttribute('href'));
+          show();
+          window.scrollTo(0, 0);
+        });
+      });
+    });
+    window.addEventListener('hashchange', show);
+  })();
+  </script>
 
   <section class="card" id="fields">
     <h2>البيانات الأساسية</h2>
@@ -1027,7 +1056,7 @@ details.add summary{cursor:pointer;color:var(--green);font-weight:600;padding:8p
 .logos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:16px}
 .logo-item{border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px;align-items:center}
 .logo-item img{width:100%;height:70px;object-fit:contain}
-.jump{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.jump a{background:#fff;border:1px solid var(--line);border-radius:20px;padding:6px 14px;text-decoration:none;font-size:14px;color:var(--ink)}
+.subtabs{position:sticky;top:0;z-index:5;background:var(--paper);padding:8px 0}.subtabs a.on{background:var(--green);border-color:var(--green);color:#fff}section[hidden]{display:none!important}.jump{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.jump a{background:#fff;border:1px solid var(--line);border-radius:20px;padding:6px 14px;text-decoration:none;font-size:14px;color:var(--ink)}
 .add-box{border:2px dashed #BFD9C5;background:#F5FAF6;border-radius:10px;padding:14px;margin-top:6px}
 .add-box h3{font-size:16px;margin:0 0 10px;color:var(--green)}
 .add-box .cert{border:0;padding:0;margin:0}
