@@ -69,11 +69,7 @@ $entry = [
     'lang'      => $lang,
 ];
 
-json_update('inquiries.json', [], function ($list) use ($entry) {
-    $list = is_array($list) ? $list : [];
-    array_unshift($list, $entry);
-    return array_slice($list, 0, 5000);
-});
+inquiries_add($entry);
 
 // Optional e-mail notification (set the address in the admin page).
 $to = settings()['notify_email'] ?? '';

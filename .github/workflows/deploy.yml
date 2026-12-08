@@ -17,6 +17,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Write database settings (from secrets)
+        env:
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASS: ${{ secrets.DB_PASS }}
+        run: |
+          if [ -n "$DB_NAME" ] && [ -n "$DB_USER" ]; then
+            php -r 'echo "<?php\n// Written by the deploy workflow from GitHub secrets. Do not edit or commit.\nreturn " . var_export(["host" => getenv("DB_HOST") ?: "localhost", "name" => getenv("DB_NAME"), "user" => getenv("DB_USER"), "pass" => getenv("DB_PASS")], true) . ";\n";' > site/inc/db-config.php
+            php -l site/inc/db-config.php > /dev/null && echo "::notice::Database settings written (MySQL enabled)"
+          else
+            echo "::notice::No DB_NAME / DB_USER secrets: the site keeps using files"
+          fi
+
       - name: Check FTP server name
         env:
           RAW: ${{ secrets.FTP_SERVER }}
@@ -77,6 +91,8 @@ jobs:
             code=$(curl -s -k -o /tmp/out -w '%{http_code}' -L "$u" || echo 000)
             echo "::notice::$u → HTTP $code: $(head -c 120 /tmp/out | tr '\n' ' ')"
           done
+          st=$(curl -s -k -L "http://surmx.co/api/health.php" || true)
+          echo "::notice::Storage: $st"
           if curl -s -k -L "http://surmx.co/profile.php?check=1" | grep -q '"available"'; then
             echo "::notice::Live site is serving the new files ✅"
           else

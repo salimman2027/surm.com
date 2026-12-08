@@ -50,7 +50,7 @@ function data_dir(): string
 }
 
 /** Read a JSON file safely; returns $default when missing or invalid. */
-function json_read(string $name, $default)
+function file_json_read(string $name, $default)
 {
     $path = data_dir() . '/' . $name;
     if (!is_file($path)) {
@@ -72,7 +72,7 @@ function json_read(string $name, $default)
  * Atomically read-modify-write a JSON file under an exclusive lock.
  * $fn receives the current value and returns the new one.
  */
-function json_update(string $name, $default, callable $fn)
+function file_json_update(string $name, $default, callable $fn)
 {
     $path = data_dir() . '/' . $name;
     $fp = fopen($path, 'c+b');
@@ -93,6 +93,222 @@ function json_update(string $name, $default, callable $fn)
     flock($fp, LOCK_UN);
     fclose($fp);
     return $new;
+}
+
+/* ---------- Storage: MySQL when configured, JSON files otherwise ---------- */
+
+/**
+ * The MySQL connection, or null when the site runs on JSON files.
+ * inc/db-config.php is written by the deploy workflow from GitHub secrets
+ * (DB_NAME, DB_USER, DB_PASS, optional DB_HOST) and is never in the repository.
+ */
+function db(): ?PDO
+{
+    static $pdo = false;
+    if ($pdo !== false) {
+        return $pdo;
+    }
+    $pdo = null;
+    $cfgFile = __DIR__ . '/db-config.php';
+    if (!is_file($cfgFile)) {
+        return null;
+    }
+    $cfg = include $cfgFile;
+    if (!is_array($cfg) || empty($cfg['name']) || empty($cfg['user'])) {
+        return null;
+    }
+    try {
+        $pdo = new PDO(
+            'mysql:host=' . ($cfg['host'] ?: 'localhost') . ';dbname=' . $cfg['name'] . ';charset=utf8mb4',
+            (string)$cfg['user'],
+            (string)($cfg['pass'] ?? ''),
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_EMULATE_PREPARES => false]
+        );
+        db_schema($pdo);
+    } catch (Throwable $e) {
+        error_log('[sudais] database unavailable, using files: ' . $e->getMessage());
+        $GLOBALS['DB_ERROR'] = $e->getMessage();
+        $pdo = null;
+    }
+    return $pdo;
+}
+
+/** Is a database configured (even if it failed to connect)? */
+function db_configured(): bool
+{
+    return is_file(__DIR__ . '/db-config.php');
+}
+
+function db_schema(PDO $pdo): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS kv (
+        k VARCHAR(64) NOT NULL PRIMARY KEY,
+        v LONGTEXT NOT NULL,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS inquiries (
+        id VARCHAR(24) NOT NULL PRIMARY KEY,
+        created_at DATETIME NOT NULL,
+        status VARCHAR(16) NOT NULL DEFAULT 'new',
+        name VARCHAR(120) NOT NULL,
+        phone VARCHAR(40) NOT NULL,
+        email VARCHAR(160) NOT NULL DEFAULT '',
+        location VARCHAR(200) NOT NULL DEFAULT '',
+        qty VARCHAR(20) NOT NULL DEFAULT '',
+        service VARCHAR(120) NOT NULL DEFAULT '',
+        pour_date VARCHAR(20) NOT NULL DEFAULT '',
+        notes TEXT NULL,
+        lang CHAR(2) NOT NULL DEFAULT 'ar',
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        KEY idx_created (created_at),
+        KEY idx_status (status)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+    // One-time import of inquiries saved while the site ran on files.
+    $done = $pdo->query("SELECT 1 FROM kv WHERE k = '_inquiries_imported'")->fetchColumn();
+    if (!$done) {
+        $pdo->beginTransaction();
+        $ins = $pdo->prepare('INSERT IGNORE INTO inquiries (id, created_at, status, name, phone, email, location, qty, service, pour_date, notes, lang)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        foreach ((array)file_json_read('inquiries.json', []) as $r) {
+            if (empty($r['id'])) continue;
+            $ins->execute([(string)$r['id'], gmdate('Y-m-d H:i:s', strtotime((string)($r['created'] ?? 'now')) ?: time()),
+                ($r['status'] ?? 'new') === 'done' ? 'done' : 'new', (string)($r['name'] ?? ''), (string)($r['phone'] ?? ''),
+                (string)($r['email'] ?? ''), (string)($r['location'] ?? ''), (string)($r['qty'] ?? ''), (string)($r['service'] ?? ''),
+                (string)($r['date'] ?? ''), (string)($r['notes'] ?? ''), ($r['lang'] ?? 'ar') === 'en' ? 'en' : 'ar']);
+        }
+        $pdo->prepare("INSERT INTO kv (k, v) VALUES ('_inquiries_imported', ?)")->execute([gmdate('c')]);
+        $pdo->commit();
+    }
+}
+
+function kv_key(string $name): string
+{
+    return preg_replace('/\.json$/', '', basename($name));
+}
+
+/** Read a stored value (database key, or JSON file). */
+function json_read(string $name, $default)
+{
+    $pdo = db();
+    if (!$pdo) {
+        return file_json_read($name, $default);
+    }
+    $st = $pdo->prepare('SELECT v FROM kv WHERE k = ?');
+    $st->execute([kv_key($name)]);
+    $raw = $st->fetchColumn();
+    if ($raw === false) {
+        // Not in the database yet: carry over the value saved in the file, if any.
+        $val = file_json_read($name, null);
+        if ($val === null) {
+            return $default;
+        }
+        $pdo->prepare('INSERT IGNORE INTO kv (k, v) VALUES (?, ?)')->execute([kv_key($name), json_encode($val, JSON_UNESCAPED_UNICODE)]);
+        return $val;
+    }
+    $val = json_decode((string)$raw, true);
+    return $val === null ? $default : $val;
+}
+
+/** Read-modify-write a stored value under a lock. */
+function json_update(string $name, $default, callable $fn)
+{
+    $pdo = db();
+    if (!$pdo) {
+        return file_json_update($name, $default, $fn);
+    }
+    $key = kv_key($name);
+    $pdo->beginTransaction();
+    try {
+        $pdo->prepare('INSERT IGNORE INTO kv (k, v) VALUES (?, ?)')->execute([$key, json_encode(file_json_read($name, $default), JSON_UNESCAPED_UNICODE)]);
+        $st = $pdo->prepare('SELECT v FROM kv WHERE k = ? FOR UPDATE');
+        $st->execute([$key]);
+        $cur = json_decode((string)$st->fetchColumn(), true);
+        if ($cur === null) {
+            $cur = $default;
+        }
+        $new = $fn($cur);
+        $pdo->prepare('UPDATE kv SET v = ? WHERE k = ?')->execute([json_encode($new, JSON_UNESCAPED_UNICODE), $key]);
+        $pdo->commit();
+        return $new;
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
+}
+
+/* ---------- Inquiries (customer requests) ---------- */
+
+function inquiry_row(array $r): array
+{
+    return [
+        'id' => (string)$r['id'],
+        'created' => isset($r['created_at']) ? gmdate('c', strtotime($r['created_at'] . ' UTC')) : (string)($r['created'] ?? ''),
+        'status' => (string)($r['status'] ?? 'new'),
+        'name' => (string)($r['name'] ?? ''),
+        'phone' => (string)($r['phone'] ?? ''),
+        'email' => (string)($r['email'] ?? ''),
+        'location' => (string)($r['location'] ?? ''),
+        'qty' => (string)($r['qty'] ?? ''),
+        'service' => (string)($r['service'] ?? ''),
+        'date' => (string)($r['pour_date'] ?? $r['date'] ?? ''),
+        'notes' => (string)($r['notes'] ?? ''),
+        'lang' => (string)($r['lang'] ?? 'ar'),
+    ];
+}
+
+/** All inquiries, newest first. */
+function inquiries_all(int $limit = 5000): array
+{
+    $pdo = db();
+    if (!$pdo) {
+        return array_map('inquiry_row', array_slice((array)file_json_read('inquiries.json', []), 0, $limit));
+    }
+    $st = $pdo->prepare('SELECT * FROM inquiries ORDER BY created_at DESC LIMIT ' . max(1, $limit));
+    $st->execute();
+    return array_map('inquiry_row', $st->fetchAll());
+}
+
+function inquiries_add(array $e): void
+{
+    $pdo = db();
+    if (!$pdo) {
+        file_json_update('inquiries.json', [], function ($list) use ($e) {
+            $list = is_array($list) ? $list : [];
+            array_unshift($list, $e);
+            return array_slice($list, 0, 5000);
+        });
+        return;
+    }
+    $pdo->prepare('INSERT INTO inquiries (id, created_at, status, name, phone, email, location, qty, service, pour_date, notes, lang)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')->execute([
+        $e['id'], gmdate('Y-m-d H:i:s', strtotime($e['created']) ?: time()), $e['status'], $e['name'], $e['phone'], $e['email'],
+        $e['location'], $e['qty'], $e['service'], $e['date'], $e['notes'], $e['lang'],
+    ]);
+}
+
+function inquiries_set_status(string $id, string $status): void
+{
+    $status = $status === 'done' ? 'done' : 'new';
+    $pdo = db();
+    if (!$pdo) {
+        file_json_update('inquiries.json', [], function ($list) use ($id, $status) {
+            foreach ((array)$list as $i => $r) if (($r['id'] ?? '') === $id) $list[$i]['status'] = $status;
+            return $list;
+        });
+        return;
+    }
+    $pdo->prepare('UPDATE inquiries SET status = ? WHERE id = ?')->execute([$status, $id]);
+}
+
+function inquiries_delete(string $id): void
+{
+    $pdo = db();
+    if (!$pdo) {
+        file_json_update('inquiries.json', [], fn($list) => array_values(array_filter((array)$list, fn($r) => ($r['id'] ?? '') !== $id)));
+        return;
+    }
+    $pdo->prepare('DELETE FROM inquiries WHERE id = ?')->execute([$id]);
 }
 
 function settings(): array
@@ -189,8 +405,34 @@ const DEFAULT_FLEET = [
     ['ar' => 'تانكات لنقل المياه', 'en' => 'Water tankers', 'count' => '2', 'note_ar' => '', 'note_en' => ''],
 ];
 
+const CONTENT_VERSION = 2;
+
+/**
+ * One-time updates to saved content when the site ships new defaults.
+ * v2: capabilities table (fleet) reset to the official sheet; sheet image removed from documents.
+ */
+function content_migrate(): void
+{
+    $c = json_read('content.json', []);
+    if (!is_array($c) || (int)($c['v'] ?? 1) >= CONTENT_VERSION) {
+        return;
+    }
+    json_update('content.json', [], function ($c) {
+        $c = (array)$c;
+        if ((int)($c['v'] ?? 1) < 2) {
+            unset($c['fleet']);
+            if (isset($c['documents']) && is_array($c['documents'])) {
+                $c['documents'] = array_values(array_filter($c['documents'], fn($d) => ($d['id'] ?? '') !== 'capabilities-fleet'));
+            }
+        }
+        $c['v'] = CONTENT_VERSION;
+        return $c;
+    });
+}
+
 function content_get(): array
 {
+    content_migrate();
     $c = json_read('content.json', []);
     $c = is_array($c) ? $c : [];
     $c['fields'] = is_array($c['fields'] ?? null) ? $c['fields'] : [];

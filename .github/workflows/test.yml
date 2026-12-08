@@ -1,0 +1,26 @@
+name: Test (files → MySQL)
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "tests/**", ".github/workflows/test.yml"]
+  workflow_dispatch:
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: sudais
+        ports: ["3306:3306"]
+        options: --health-cmd="mysqladmin ping -proot" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP version
+        run: php -v | head -1 && php -m | grep -i pdo_mysql
+      - name: End-to-end test
+        run: bash tests/e2e.sh 2>&1 | tee /tmp/e2e.log; exit ${PIPESTATUS[0]}
+      - name: Summary
+        if: always()
+        run: grep -E '^(PASS|== )' /tmp/e2e.log | while read -r l; do echo "::notice::$l"; done

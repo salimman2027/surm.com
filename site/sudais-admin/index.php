@@ -218,17 +218,7 @@ if ($action !== '') {
     if ($action === 'status' || $action === 'delete') {
         $id = (string)($_POST['id'] ?? '');
         $to = ($_POST['to'] ?? '') === 'done' ? 'done' : 'new';
-        json_update('inquiries.json', [], function ($list) use ($id, $action, $to) {
-            $out = [];
-            foreach ((array)$list as $row) {
-                if (($row['id'] ?? '') === $id) {
-                    if ($action === 'delete') continue;
-                    $row['status'] = $to;
-                }
-                $out[] = $row;
-            }
-            return $out;
-        });
+        if ($action === 'delete') inquiries_delete($id); else inquiries_set_status($id, $to);
         flash($action === 'delete' ? 'تم حذف الطلب.' : 'تم تحديث حالة الطلب.');
         go(http_build_query(['tab' => 'inquiries', 'f' => $_POST['f'] ?? 'all']));
     }
@@ -492,7 +482,7 @@ if ($action !== '') {
 
 /* ---------- CSV export ---------- */
 if (($_GET['export'] ?? '') === 'csv') {
-    $rows = json_read('inquiries.json', []);
+    $rows = inquiries_all();
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="inquiries-' . date('Y-m-d') . '.csv"');
     $out = fopen('php://output', 'w');
@@ -513,7 +503,7 @@ if (($_GET['export'] ?? '') === 'csv') {
 /* ---------- Dashboard ---------- */
 $tab = $_GET['tab'] ?? 'inquiries';
 if (!in_array($tab, ['inquiries', 'profile', 'content', 'settings'], true)) $tab = 'inquiries';
-$all = json_read('inquiries.json', []);
+$all = inquiries_all();
 $newCount = count(array_filter($all, fn($r) => ($r['status'] ?? 'new') === 'new'));
 $flash = $_SESSION['flash'] ?? null;
 unset($_SESSION['flash']);
@@ -871,6 +861,16 @@ render_head('لوحة التحكم');
 
 <?php else: $s = settings(); ?>
   <h1>الإعدادات</h1>
+  <section class="card">
+    <h2>التخزين</h2>
+    <?php if (db()): $cnt = (int)db()->query('SELECT COUNT(*) FROM inquiries')->fetchColumn(); ?>
+      <p><span class="pill pill-done">متصل</span> قاعدة بيانات <b>MySQL</b> — <?= $cnt ?> طلب محفوظ.</p>
+    <?php elseif (db_configured()): ?>
+      <p><span class="pill pill-new">غير متصل</span> قاعدة البيانات مضبوطة لكن الاتصال فشل، والموقع يعمل الآن بالملفات. تأكد من اسم قاعدة البيانات والمستخدم وكلمة المرور.</p>
+    <?php else: ?>
+      <p><span class="pill pill-new">ملفات</span> البيانات محفوظة في ملفات على السيرفر. أضف بيانات قاعدة البيانات في GitHub لتفعيل MySQL.</p>
+    <?php endif; ?>
+  </section>
   <section class="card">
     <h2>إشعار بالبريد عند وصول طلب جديد</h2>
     <form method="post" class="stack">
