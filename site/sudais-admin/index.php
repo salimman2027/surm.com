@@ -276,6 +276,79 @@ if ($action !== '') {
         go(http_build_query(['tab' => 'inquiries', 'f' => $_POST['f'] ?? 'all']));
     }
 
+    /* ---- Web company profile (sections) ---- */
+    if (in_array($action, ['psec_save', 'psec_add', 'psec_delete', 'psec_move', 'psec_reset'], true)) {
+        $secs = profile_page_get();
+        $id = (string)($_POST['id'] ?? '');
+        $idx = null;
+        foreach ($secs as $i => $sx) if ($sx['id'] === $id) $idx = $i;
+        $back = 'tab=profile';
+
+        if ($action === 'psec_reset') {
+            profile_page_save(profile_defaults());
+            flash('تمت استعادة البروفايل الافتراضي.');
+            go($back);
+        }
+        if ($action === 'psec_add') {
+            $type = in_array($_POST['type'] ?? '', ['text', 'cards', 'list'], true) ? $_POST['type'] : 'text';
+            $tar = clean_text($_POST['title_ar'] ?? '', 80);
+            if ($tar === '') { flash('اكتب عنوان القسم.', 'err'); go($back . '#add'); }
+            $new = pp_sec('s' . bin2hex(random_bytes(4)), $type, $tar, clean_text($_POST['title_en'] ?? '', 80));
+            $pos = (int)($_POST['pos'] ?? -1);
+            if ($pos >= 0 && $pos < count($secs)) array_splice($secs, $pos + 1, 0, [$new]); else $secs[] = $new;
+            profile_page_save($secs);
+            flash('تمت إضافة القسم. اكتب محتواه ثم اضغط حفظ.');
+            go($back . '&open=' . $new['id'] . '#' . $new['id']);
+        }
+        if ($idx === null) { flash('القسم غير موجود.', 'err'); go($back); }
+
+        if ($action === 'psec_delete') {
+            if ($secs[$idx]['type'] === 'cover') { flash('لا يمكن حذف الغلاف، يمكنك إخفاؤه.', 'err'); go($back); }
+            if (!empty($secs[$idx]['image'])) @unlink(media_dir('profile') . '/' . basename($secs[$idx]['image']));
+            array_splice($secs, $idx, 1);
+            profile_page_save($secs);
+            flash('تم حذف القسم.');
+            go($back);
+        }
+        if ($action === 'psec_move') {
+            $to = ($_POST['dir'] ?? '') === 'up' ? $idx - 1 : $idx + 1;
+            if ($to >= 0 && $to < count($secs)) { [$secs[$idx], $secs[$to]] = [$secs[$to], $secs[$idx]]; profile_page_save($secs); }
+            go($back . '#' . $id);
+        }
+        // psec_save
+        $sx = $secs[$idx];
+        $sx['visible'] = !empty($_POST['visible']);
+        $sx['title_ar'] = clean_text($_POST['title_ar'] ?? '', 120) ?: $sx['title_ar'];
+        $sx['title_en'] = clean_text($_POST['title_en'] ?? '', 120);
+        $multi = fn($v) => trim(str_replace("\r\n", "\n", mb_substr((string)$v, 0, 6000)));
+        $sx['intro_ar'] = $multi($_POST['intro_ar'] ?? '');
+        $sx['intro_en'] = $multi($_POST['intro_en'] ?? '');
+        if (in_array($sx['type'], PROFILE_ITEM_TYPES, true)) {
+            $items = [];
+            foreach ((array)($_POST['items'] ?? []) as $it) {
+                $row = ['ar' => clean_text($it['ar'] ?? '', 120), 'en' => clean_text($it['en'] ?? '', 120),
+                    'text_ar' => clean_text($it['text_ar'] ?? '', 600), 'text_en' => clean_text($it['text_en'] ?? '', 600)];
+                if (implode('', $row) !== '') $items[] = $row;
+            }
+            $sx['items'] = $items;
+        }
+        if (!empty($_POST['remove_image']) && !empty($sx['image'])) {
+            @unlink(media_dir('profile') . '/' . basename($sx['image']));
+            $sx['image'] = '';
+        }
+        $img = $_FILES['image'] ?? null;
+        if ($img && ($img['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            [$file, $err] = store_upload($img, 'profile', ['jpg', 'png', 'webp'], 6 * 1048576);
+            if ($err) { flash('الصورة: ' . $err, 'err'); go($back . '&open=' . $id . '#' . $id); }
+            if (!empty($sx['image'])) @unlink(media_dir('profile') . '/' . basename($sx['image']));
+            $sx['image'] = $file;
+        }
+        $secs[$idx] = $sx;
+        profile_page_save($secs);
+        flash('تم حفظ قسم "' . $sx['title_ar'] . '".');
+        go($back . '#' . $id);
+    }
+
     if ($action === 'upload_profile') {
         $f = $_FILES['profile'] ?? null;
         if (!$f || ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
@@ -652,38 +725,174 @@ render_head('لوحة التحكم');
     $info = profile_info();
     $pinfo = json_read('profile.json', null);
     $hasPrev = $pinfo && !empty($pinfo['previous']) && is_file(data_dir() . '/uploads/' . basename($pinfo['previous']));
+    $secs = profile_page_get();
+    $openId = (string)($_GET['open'] ?? '');
 ?>
   <h1>الملف التعريفي</h1>
-  <section class="card">
-    <h2>الملف الحالي على الموقع</h2>
-    <?php if ($info): ?>
-      <p>رُفع في <strong><?= h(fmt_time($info['uploaded'])) ?></strong> · <?= h(fmt_size((int)$info['size'])) ?><?php if (!empty($info['original'])): ?> · <span class="muted"><?= h($info['original']) ?></span><?php endif; ?></p>
-      <p class="row"><a class="btn ghost" href="../profile.php" target="_blank" rel="noopener">عرض الملف</a>
-        <form method="post" class="inline"><input type="hidden" name="csrf" value="<?= h($csrf) ?>">
-          <button name="action" value="remove_profile" class="btn ghost danger" onclick="return confirm('إخفاء الملف التعريفي من الموقع؟')">إخفاء من الموقع</button></form></p>
-    <?php else: ?>
-      <p class="muted">لا يوجد ملف تعريفي حالياً، فروابط الملف التعريفي مخفية من الموقع.</p>
-    <?php endif; ?>
+  <section class="card pp-head">
+    <p>الملف التعريفي صفحة على الموقع، والزائر يقدر يحمّلها PDF من زرار <strong>"تحميل PDF"</strong> فيها. أي تعديل هنا بيظهر في الصفحة والـPDF على طول.</p>
+    <p class="row"><a class="btn" href="../company-profile.php" target="_blank" rel="noopener">فتح صفحة الملف التعريفي</a></p>
+    <p class="muted small">خطوط الإنتاج وجدول المعدات والشهادات والعملاء وبيانات التواصل بتتسحب من تاب <a href="?tab=content">محتوى الموقع</a>، فبتعدّلها من هناك مرة واحدة.</p>
   </section>
 
-  <section class="card">
-    <h2>رفع ملف تعريفي جديد</h2>
-    <p class="muted">PDF فقط، حتى <?= h(fmt_size(MAX_PROFILE_BYTES)) ?>. الملف الجديد يحل محل الحالي فوراً، والنسخة السابقة تُحفظ احتياطياً.</p>
+  <h2 class="pp-title">الأقسام (بالترتيب)</h2>
+  <div class="pp-list">
+  <?php foreach ($secs as $i => $sx):
+      $hasItems = in_array($sx['type'], PROFILE_ITEM_TYPES, true);
+      $isData = in_array($sx['type'], ['lines', 'fleet', 'iso', 'clients', 'contact'], true);
+      $items = (array)($sx['items'] ?? []);
+  ?>
+    <details class="card psec<?= empty($sx['visible']) ? ' off' : '' ?>" id="<?= h($sx['id']) ?>"<?= $openId === $sx['id'] ? ' open' : '' ?>>
+      <summary>
+        <span class="pnum"><?= $i + 1 ?></span>
+        <span class="pname"><?= h($sx['title_ar']) ?><small><?= h(PROFILE_TYPES[$sx['type']] ?? $sx['type']) ?><?= empty($sx['visible']) ? ' · مخفي' : '' ?></small></span>
+        <span class="pedit">تعديل</span>
+      </summary>
+      <form method="post" enctype="multipart/form-data" class="pform">
+        <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+        <input type="hidden" name="action" value="psec_save">
+        <input type="hidden" name="id" value="<?= h($sx['id']) ?>">
+        <label class="check"><input type="checkbox" name="visible" value="1"<?= !empty($sx['visible']) ? ' checked' : '' ?>> يظهر في الملف التعريفي</label>
+        <div class="g2">
+          <label><?= $sx['type'] === 'cover' ? 'العنوان الكبير (عربي)' : 'عنوان القسم (عربي)' ?><input name="title_ar" value="<?= h($sx['title_ar']) ?>" required></label>
+          <label>Title (English)<input name="title_en" value="<?= h($sx['title_en']) ?>" dir="ltr"></label>
+        </div>
+        <?php $big = $sx['type'] === 'text'; ?>
+        <div class="g2">
+          <label><?= $big ? 'النص (عربي) — سطر فاضي بين كل فقرة' : ($sx['type'] === 'cover' ? 'الجملة التعريفية (عربي)' : 'مقدمة القسم (عربي، اختياري)') ?><textarea name="intro_ar" rows="<?= $big ? 9 : 3 ?>"><?= h($sx['intro_ar']) ?></textarea></label>
+          <label><?= $big ? 'Text (English) — blank line between paragraphs' : 'Intro (English, optional)' ?><textarea name="intro_en" rows="<?= $big ? 9 : 3 ?>" dir="ltr"><?= h($sx['intro_en']) ?></textarea></label>
+        </div>
+
+        <?php if ($hasItems): ?>
+          <h3 class="ph"><?= $sx['type'] === 'cover' ? 'الأرقام تحت الغلاف' : ($sx['type'] === 'list' ? 'النقاط' : 'الكروت') ?></h3>
+          <div class="pitems" data-items>
+          <?php foreach ($items as $j => $it): ?>
+            <div class="pitem">
+              <?php if ($sx['type'] === 'cover'): ?>
+                <label>الرقم<input name="items[<?= $j ?>][ar]" value="<?= h($it['ar']) ?>" dir="ltr"></label>
+                <label>الوصف (عربي)<input name="items[<?= $j ?>][text_ar]" value="<?= h($it['text_ar']) ?>"></label>
+                <label>Label (English)<input name="items[<?= $j ?>][text_en]" value="<?= h($it['text_en']) ?>" dir="ltr"></label>
+              <?php else: ?>
+                <label>العنوان (عربي)<input name="items[<?= $j ?>][ar]" value="<?= h($it['ar']) ?>"></label>
+                <label>Title (English)<input name="items[<?= $j ?>][en]" value="<?= h($it['en']) ?>" dir="ltr"></label>
+                <label>الوصف (عربي)<textarea name="items[<?= $j ?>][text_ar]" rows="2"><?= h($it['text_ar']) ?></textarea></label>
+                <label>Description (English)<textarea name="items[<?= $j ?>][text_en]" rows="2" dir="ltr"><?= h($it['text_en']) ?></textarea></label>
+              <?php endif; ?>
+              <div class="pbtns"><button type="button" class="btn small ghost" data-up>↑</button><button type="button" class="btn small ghost" data-down>↓</button><button type="button" class="btn small danger" data-del>حذف</button></div>
+            </div>
+          <?php endforeach; ?>
+          </div>
+          <template data-tpl>
+            <div class="pitem">
+              <?php if ($sx['type'] === 'cover'): ?>
+                <label>الرقم<input name="items[__i__][ar]" dir="ltr"></label>
+                <label>الوصف (عربي)<input name="items[__i__][text_ar]"></label>
+                <label>Label (English)<input name="items[__i__][text_en]" dir="ltr"></label>
+              <?php else: ?>
+                <label>العنوان (عربي)<input name="items[__i__][ar]"></label>
+                <label>Title (English)<input name="items[__i__][en]" dir="ltr"></label>
+                <label>الوصف (عربي)<textarea name="items[__i__][text_ar]" rows="2"></textarea></label>
+                <label>Description (English)<textarea name="items[__i__][text_en]" rows="2" dir="ltr"></textarea></label>
+              <?php endif; ?>
+              <div class="pbtns"><button type="button" class="btn small ghost" data-up>↑</button><button type="button" class="btn small ghost" data-down>↓</button><button type="button" class="btn small danger" data-del>حذف</button></div>
+            </div>
+          </template>
+          <button type="button" class="btn ghost" data-add>+ <?= $sx['type'] === 'cover' ? 'إضافة رقم' : ($sx['type'] === 'list' ? 'إضافة نقطة' : 'إضافة كارت') ?></button>
+        <?php elseif ($isData): ?>
+          <p class="muted small">محتوى هذا القسم من تاب <a href="?tab=content">محتوى الموقع</a>. هنا تعدّل العنوان والمقدمة بس.</p>
+        <?php endif; ?>
+
+        <div class="pimg">
+          <?php if (!empty($sx['image'])): ?>
+            <img src="../<?= h(media_url('profile', $sx['image'])) ?>" alt="">
+            <label class="check"><input type="checkbox" name="remove_image" value="1"> حذف الصورة</label>
+          <?php endif; ?>
+          <label><?= !empty($sx['image']) ? 'تغيير الصورة' : 'صورة للقسم (اختياري)' ?> — JPG/PNG/WEBP<input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label>
+        </div>
+        <div class="row"><button class="btn">حفظ القسم</button></div>
+      </form>
+      <form method="post" class="row pmove">
+        <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+        <input type="hidden" name="id" value="<?= h($sx['id']) ?>">
+        <input type="hidden" name="action" value="psec_move">
+        <button name="dir" value="up" class="btn small ghost"<?= $i === 0 ? ' disabled' : '' ?>>↑ لأعلى</button>
+        <button name="dir" value="down" class="btn small ghost"<?= $i === count($secs) - 1 ? ' disabled' : '' ?>>↓ لأسفل</button>
+        <?php if ($sx['type'] !== 'cover'): ?><button name="action" value="psec_delete" class="btn small danger" onclick="return confirm('حذف هذا القسم من الملف التعريفي؟')">حذف القسم</button><?php endif; ?>
+      </form>
+    </details>
+  <?php endforeach; ?>
+  </div>
+
+  <section class="card add-box" id="add">
+    <h3>+ إضافة قسم جديد</h3>
+    <form method="post" class="pform">
+      <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+      <input type="hidden" name="action" value="psec_add">
+      <div class="g2">
+        <label>عنوان القسم (عربي)<input name="title_ar" required placeholder="مثال: مشاريعنا"></label>
+        <label>Title (English)<input name="title_en" dir="ltr" placeholder="e.g. Our projects"></label>
+      </div>
+      <div class="g2">
+        <label>نوع القسم
+          <select name="type"><option value="text">نص وفقرات</option><option value="cards">كروت (عنوان + وصف)</option><option value="list">قائمة نقاط</option></select></label>
+        <label>مكانه
+          <select name="pos"><option value="-1">في الآخر</option>
+            <?php foreach ($secs as $i => $sx): ?><option value="<?= $i ?>">بعد: <?= h($sx['title_ar']) ?></option><?php endforeach; ?></select></label>
+      </div>
+      <div class="row"><button class="btn">إضافة القسم</button></div>
+    </form>
+  </section>
+
+  <details class="card">
+    <summary><strong>ملف PDF جاهز (اختياري)</strong> <span class="muted small">— لو عندك نسخة مصممة جاهزة</span></summary>
+    <div style="margin-top:12px">
+    <?php if ($info): ?>
+      <p>مرفوع في <strong><?= h(fmt_time($info['uploaded'])) ?></strong> · <?= h(fmt_size((int)$info['size'])) ?>. بيظهر كرابط "النسخة المطبوعة الأصلية" أسفل صفحة الملف التعريفي.</p>
+      <p class="row"><a class="btn ghost" href="../profile.php" target="_blank" rel="noopener">عرض الملف</a>
+        <form method="post" class="inline"><input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+          <button name="action" value="remove_profile" class="btn ghost danger" onclick="return confirm('إخفاء ملف الـPDF؟')">إخفاء</button></form></p>
+    <?php else: ?>
+      <p class="muted">لا يوجد ملف PDF مرفوع. ده مش ضروري، لأن الزائر بيحمّل الصفحة نفسها PDF.</p>
+    <?php endif; ?>
     <form method="post" enctype="multipart/form-data" class="upload">
       <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
       <input type="hidden" name="action" value="upload_profile">
       <input type="file" name="profile" accept="application/pdf,.pdf" required>
-      <button class="btn">رفع ونشر</button>
+      <button class="btn">رفع</button>
     </form>
-  </section>
+    <?php if ($hasPrev): ?>
+      <form method="post" style="margin-top:10px"><input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+        <button name="action" value="restore_profile" class="btn ghost small">الرجوع للنسخة السابقة</button></form>
+    <?php endif; ?>
+    </div>
+  </details>
 
-  <?php if ($hasPrev): ?>
-  <section class="card">
-    <h2>النسخة السابقة</h2>
-    <form method="post"><input type="hidden" name="csrf" value="<?= h($csrf) ?>">
-      <button name="action" value="restore_profile" class="btn ghost">الرجوع للنسخة السابقة</button></form>
-  </section>
-  <?php endif; ?>
+  <form method="post" style="margin-top:18px">
+    <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+    <button name="action" value="psec_reset" class="btn ghost small danger" onclick="return confirm('استعادة كل الأقسام لنصوصها الأصلية؟ هتضيع تعديلاتك على الأقسام.')">استعادة النصوص الأصلية</button>
+  </form>
+
+  <script>
+  (function () {
+    var n = 1000;
+    document.querySelectorAll('.pform').forEach(function (form) {
+      var box = form.querySelector('[data-items]');
+      if (!box) return;
+      form.querySelector('[data-add]').addEventListener('click', function () {
+        box.insertAdjacentHTML('beforeend', form.querySelector('[data-tpl]').innerHTML.replace(/__i__/g, String(n++)));
+        box.lastElementChild.querySelector('input,textarea').focus();
+      });
+      box.addEventListener('click', function (e) {
+        var it = e.target.closest('.pitem'); if (!it) return;
+        if (e.target.matches('[data-del]')) it.remove();
+        else if (e.target.matches('[data-up]') && it.previousElementSibling) box.insertBefore(it, it.previousElementSibling);
+        else if (e.target.matches('[data-down]') && it.nextElementSibling) box.insertBefore(it.nextElementSibling, it);
+      });
+    });
+    var h = location.hash.slice(1), d = h && document.getElementById(h);
+    if (d && d.tagName === 'DETAILS') { d.scrollIntoView(); }
+  })();
+  </script>
 
 <?php elseif ($tab === 'content'):
     $c = content_get();
@@ -1070,6 +1279,29 @@ details.add summary{cursor:pointer;color:var(--green);font-weight:600;padding:8p
 @media (max-width:640px){#fleetRows .fleet-row{grid-template-columns:minmax(0,1fr) auto}#fleetRows .fleet-row label.note{grid-column:1/-1}}
 .line-row{grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) 100px 110px auto auto}
 @media (max-width:640px){.fleet-row,.line-row{grid-template-columns:minmax(0,1fr) auto}.line-row label.cnt{grid-column:1/-1}.fleet-row label:nth-child(1),.fleet-row label:nth-child(2){grid-column:1/-1}}
+.pp-title{margin:22px 0 10px}
+.pp-list{display:flex;flex-direction:column;gap:10px}
+.psec{padding:0}
+.psec>summary{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;list-style:none}
+.psec>summary::-webkit-details-marker{display:none}
+.psec .pnum{width:30px;height:30px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-weight:700;flex:none;font-size:14px}
+.psec.off .pnum{background:#9aa29c}
+.psec .pname{flex:1;font-weight:600;min-width:0}.psec .pname small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.psec .pedit{color:var(--green);font-size:14px}
+.psec[open] .pedit{visibility:hidden}
+.psec .pform,.psec .pmove{padding:0 16px 14px}
+.psec .pmove{border-top:1px solid var(--line);padding-top:12px;gap:8px;flex-wrap:wrap}
+.pform{display:flex;flex-direction:column;gap:12px}
+.pform label{display:flex;flex-direction:column;gap:4px;font-size:14px;min-width:0}
+.pform label.check{flex-direction:row;align-items:center;gap:8px}
+.pform input:not([type=checkbox]):not([type=file]),.pform textarea,.pform select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:16px;background:#fff}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.ph{font-size:15px;margin:6px 0 0}
+.pitems{display:flex;flex-direction:column;gap:10px}
+.pitem{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;border:1px solid var(--line);border-radius:8px;padding:12px;background:#FAFAF8}
+.pitem .pbtns{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}
+.pimg{display:flex;flex-direction:column;gap:8px}.pimg img{max-width:220px;border-radius:8px;border:1px solid var(--line)}
+@media (max-width:640px){.g2,.pitem{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:640px){.top-in{gap:8px}.brand{flex:1}.tabs{order:3;flex-basis:100%;flex-wrap:nowrap;overflow-x:auto}.tabs a{white-space:nowrap}}
 </style>
 </head>

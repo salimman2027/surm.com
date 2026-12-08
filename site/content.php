@@ -39,10 +39,7 @@ if (isset(json_read('content.json', [])['lines'])) {
     }
 }
 $documents = [];
-$pinfo = profile_info();
-if ($pinfo) {
-    $documents[] = ['ar' => 'الملف التعريفي للشركة', 'en' => 'Company profile', 'url' => 'profile.php', 'ext' => 'pdf'];
-}
+$documents[] = ['ar' => 'الملف التعريفي للشركة', 'en' => 'Company profile', 'url' => 'company-profile.php', 'ext' => 'pdf'];
 foreach ($c['documents'] as $d) {
     $url = document_url($d);
     if ($url === '' || trim((string)($d['ar'] ?? '')) === '') continue;

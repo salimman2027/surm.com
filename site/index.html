@@ -382,7 +382,7 @@ footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:
         <li><a href="#fleet"><span class="ar">المعدات</span><span class="en">Fleet</span></a></li>
         <li><a href="#quality"><span class="ar">الجودة</span><span class="en">Quality</span></a></li>
         <li><a href="#calc"><span class="ar">حاسبة الكمية</span><span class="en">Calculator</span></a></li>
-        <li data-profile hidden><a href="profile.php" target="_blank" rel="noopener"><span class="ar">الملف التعريفي</span><span class="en">Company profile</span></a></li>
+        <li data-profile><a href="company-profile.php"><span class="ar">الملف التعريفي</span><span class="en">Company profile</span></a></li>
         <li><a href="#documents"><span class="ar">المستندات</span><span class="en">Documents</span></a></li>
         <li><a href="#support"><span class="ar">الدعم</span><span class="en">Support</span></a></li>
         <li><a href="#contact"><span class="ar">تواصل معنا</span><span class="en">Contact</span></a></li>
@@ -410,7 +410,7 @@ footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:
         <a href="#calc" class="btn btn-outline"><span class="ar">احسب كمية الخرسانة</span><span class="en">Estimate your volume</span></a>
       </div>
       <div class="iso-row" aria-label="ISO"><span>ISO 9001</span><span>ISO 14001</span><span>ISO 45001</span></div>
-      <a href="profile.php" target="_blank" rel="noopener" class="profile-link" data-profile hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="ar">حمّل الملف التعريفي (PDF)</span><span class="en">Download company profile (PDF)</span></a>
+      <a href="company-profile.php" class="profile-link" data-profile><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="ar">الملف التعريفي للشركة</span><span class="en">Company profile</span></a>
     </div>
     <div class="hero-art" aria-hidden="true">
       <div class="slab"></div>
@@ -439,7 +439,7 @@ footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:
         <p class="lead en">Abdullah Abdulaziz Al Sudais Co. Ltd. is a Saudi company specialised in the manufacture and delivery of ready-mix concrete, with its head office in Riyadh and two production lines in the Almashael and <span data-c="line2_en">Alkhair</span> districts.</p>
         <p class="lead ar">تُدار جميع أنشطتنا بنظام إدارة متكامل مطابق لـ ISO 9001 وISO 14001 وISO 45001، يغطي تصنيع الخرسانة الجاهزة والصيانة دون استثناءات.</p>
         <p class="lead en">All our activities run under an Integrated Management System conforming to ISO 9001, ISO 14001 and ISO 45001, covering ready-mix manufacturing and maintenance with no exclusions.</p>
-        <a href="profile.php" target="_blank" rel="noopener" class="btn btn-green about-profile" data-profile hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="ar">الملف التعريفي للشركة (PDF)</span><span class="en">Company profile (PDF)</span></a>
+        <a href="company-profile.php" class="btn btn-green about-profile" data-profile><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="ar">الملف التعريفي للشركة</span><span class="en">Company profile</span></a>
       </div>
       <div class="vm">
         <div class="vm-card">
@@ -775,7 +775,7 @@ footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:
   <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <div class="container">
     <span>© <span id="year">2026</span> <span class="ar">شركة عبدالله عبدالعزيز السديس المحدودة</span><span class="en">Abdullah Abdulaziz Al Sudais Co. Ltd.</span></span>
-    <a href="profile.php" target="_blank" rel="noopener" data-profile hidden><span class="ar">الملف التعريفي (PDF)</span><span class="en">Company profile (PDF)</span></a>
+    <a href="company-profile.php" data-profile><span class="ar">الملف التعريفي</span><span class="en">Company profile</span></a>
     <span><span class="ar">السجل التجاري:</span><span class="en">C.R. No.:</span> <span data-c="cr">[ — ]</span></span>
   </div>
   <div class="container powered"><span dir="ltr">Powered by <a href="https://nqs.sa" target="_blank" rel="noopener">nqs.sa</a></span></div>
@@ -981,12 +981,6 @@ fetch('content.php', { cache: 'no-store' })
       $('clients').hidden = false;
     }
   })
-  .catch(() => {});
-
-// Show company-profile links only when the admin has uploaded a profile.
-fetch('profile.php?check=1', { cache: 'no-store' })
-  .then(r => r.ok ? r.json() : null)
-  .then(d => { if (d && d.available) document.querySelectorAll('[data-profile]').forEach(el => el.hidden = false); })
   .catch(() => {});
 
 const menuBtn = $('menuBtn'), header = document.querySelector('header');

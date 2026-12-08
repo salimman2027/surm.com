@@ -89,7 +89,7 @@ jobs:
       - name: Check the live site
         run: |
           sleep 5
-          for u in "http://surmx.co/profile.php?check=1" "http://surmx.co/api/inquiry.php"; do
+          for u in "http://surmx.co/profile.php?check=1" "http://surmx.co/api/inquiry.php" "http://surmx.co/company-profile.php"; do
             code=$(curl -s -k -o /tmp/out -w '%{http_code}' -L "$u" || echo 000)
             echo "::notice::$u → HTTP $code: $(head -c 120 /tmp/out | tr '\n' ' ')"
           done

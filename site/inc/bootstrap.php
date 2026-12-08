@@ -471,7 +471,7 @@ function content_get(): array
 
 function media_dir(string $kind): string
 {
-    $d = data_dir() . '/uploads/' . (in_array($kind, ['certs', 'docs'], true) ? $kind : 'clients');
+    $d = data_dir() . '/uploads/' . (in_array($kind, ['certs', 'docs', 'profile'], true) ? $kind : 'clients');
     if (!is_dir($d)) @mkdir($d, 0750, true);
     return $d;
 }
@@ -479,7 +479,7 @@ function media_dir(string $kind): string
 /** Public URL of an uploaded logo/certificate (relative to the site root). */
 function media_url(string $kind, string $file): string
 {
-    return 'media.php?k=' . (in_array($kind, ['certs', 'docs'], true) ? $kind : 'clients') . '&f=' . rawurlencode(basename($file));
+    return 'media.php?k=' . (in_array($kind, ['certs', 'docs', 'profile'], true) ? $kind : 'clients') . '&f=' . rawurlencode(basename($file));
 }
 
 /** URL of a company document (uploaded file, or a file shipped with the site). */
@@ -493,3 +493,5 @@ function document_url(array $d): string
     }
     return '';
 }
+
+require_once __DIR__ . '/profile-page.php';
