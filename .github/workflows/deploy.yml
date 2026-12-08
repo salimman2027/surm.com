@@ -69,3 +69,16 @@ jobs:
           port: 21
           local-dir: ./site/
           server-dir: ${{ env.FTP_DIR }}
+
+      - name: Check the live site
+        run: |
+          sleep 5
+          for u in "http://surmx.co/profile.php?check=1" "http://surmx.co/api/inquiry.php"; do
+            code=$(curl -s -k -o /tmp/out -w '%{http_code}' -L "$u" || echo 000)
+            echo "::notice::$u → HTTP $code: $(head -c 120 /tmp/out | tr '\n' ' ')"
+          done
+          if curl -s -k -L "http://surmx.co/profile.php?check=1" | grep -q '"available"'; then
+            echo "::notice::Live site is serving the new files ✅"
+          else
+            echo "::warning::The live site is not serving the new files yet. The FTP account may open into a different folder than public_html."
+          fi
