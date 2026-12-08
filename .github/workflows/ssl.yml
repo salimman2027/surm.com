@@ -9,6 +9,9 @@ name: SSL certificate (Let's Encrypt → cPanel)
 #                    (it must open into public_html)
 
 on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/ssl.yml"]
   schedule:
     - cron: "17 2 1,15 * *"
   workflow_dispatch:
