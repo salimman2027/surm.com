@@ -50,6 +50,13 @@ jobs:
             *)           echo "::notice::username format: no @ (main cPanel user style)" ;;
           esac
           echo "::notice::username length ${#U}, password length ${#P}"
+          # The main cPanel user (no @) starts in the home folder, so the site goes into public_html/.
+          # An FTP account (name@domain) should be set to open straight into public_html.
+          DIR="${{ secrets.FTP_SERVER_DIR }}"
+          if [ -z "$DIR" ]; then
+            case "$U" in *@*) DIR=./ ;; *) DIR=./public_html/ ;; esac
+          fi
+          echo "FTP_DIR=$DIR" >> "$GITHUB_ENV"
 
       - name: Upload site/ to public_html
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
@@ -61,4 +68,4 @@ jobs:
           security: loose
           port: 21
           local-dir: ./site/
-          server-dir: ${{ secrets.FTP_SERVER_DIR || './' }}
+          server-dir: ${{ env.FTP_DIR }}
