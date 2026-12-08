@@ -154,20 +154,17 @@ const CONTENT_FIELDS = [
     'plant1_en'      => ['عنوان المحطة 1 (English)', 'تواصل', 'Almashael, Riyadh'],
     'plant2_ar'      => ['عنوان المحطة 2 (عربي)', 'تواصل', 'حي الخير، الرياض'],
     'plant2_en'      => ['عنوان المحطة 2 (English)', 'تواصل', 'Alkhair, Riyadh'],
-    'line1_ar'       => ['اسم الخط 1 (عربي)', 'خطوط الإنتاج', 'المشاعل'],
-    'line1_en'       => ['اسم الخط 1 (English)', 'خطوط الإنتاج', 'Almashael'],
-    'line1_plants'   => ['الخط 1: عدد محطات الخلط', 'خطوط الإنتاج', '2'],
-    'line1_capacity' => ['الخط 1: الطاقة (م³/ساعة)', 'خطوط الإنتاج', '120'],
-    'line2_ar'       => ['اسم الخط 2 (عربي)', 'خطوط الإنتاج', 'الخير'],
-    'line2_en'       => ['اسم الخط 2 (English)', 'خطوط الإنتاج', 'Alkhair'],
-    'line2_plants'   => ['الخط 2: عدد محطات الخلط', 'خطوط الإنتاج', '2'],
-    'line2_capacity' => ['الخط 2: الطاقة (م³/ساعة)', 'خطوط الإنتاج', '120'],
 ];
 
 const DEFAULT_CERTIFICATES = [
     ['title' => 'ISO 9001:2015', 'desc_ar' => 'إدارة الجودة — تلبية متطلبات العملاء والمتطلبات النظامية باستمرار.', 'desc_en' => 'Quality — consistently meeting customer and regulatory requirements.'],
     ['title' => 'ISO 14001:2015', 'desc_ar' => 'الإدارة البيئية — منع الآثار البيئية السلبية أو الحد منها.', 'desc_en' => 'Environment — preventing or reducing adverse environmental impacts.'],
     ['title' => 'ISO 45001:2018', 'desc_ar' => 'الصحة والسلامة المهنية — حماية موظفينا ومقاولينا وزوارنا.', 'desc_en' => 'OH&S — protecting our employees, contractors and visitors.'],
+];
+
+const DEFAULT_LINES = [
+    ['ar' => 'المشاعل', 'en' => 'Almashael', 'plants' => '', 'capacity' => '', 'lab' => true],
+    ['ar' => 'الخير', 'en' => 'Alkhair', 'plants' => '', 'capacity' => '', 'lab' => true],
 ];
 
 const DEFAULT_FLEET = [
@@ -192,6 +189,9 @@ function content_get(): array
     $c['clients'] = is_array($c['clients'] ?? null) ? $c['clients'] : [];
     if (!isset($c['certificates']) || !is_array($c['certificates'])) {
         $c['certificates'] = array_map(fn($x) => $x + ['id' => substr(md5($x['title']), 0, 10), 'file' => ''], DEFAULT_CERTIFICATES);
+    }
+    if (!isset($c['lines']) || !is_array($c['lines'])) {
+        $c['lines'] = DEFAULT_LINES;
     }
     if (!isset($c['fleet']) || !is_array($c['fleet'])) {
         $c['fleet'] = DEFAULT_FLEET;

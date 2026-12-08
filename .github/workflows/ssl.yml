@@ -132,32 +132,45 @@ jobs:
         env:
           TOKEN: ${{ secrets.CPANEL_TOKEN }}
         run: |
-          res=$(curl -s -m 60 -w '\nHTTP_STATUS:%{http_code}' -H "Authorization: cpanel $CPANEL_USER:$TOKEN" \
-            "https://$CPANEL_HOST:2083/execute/SSL/install_ssl" \
-            --data-urlencode "domain=$DOMAIN" \
-            --data-urlencode "cert@cert.pem" \
-            --data-urlencode "key@privkey.pem" \
-            --data-urlencode "cabundle@chain.pem")
-          code=$(printf '%s' "$res" | tail -1 | sed 's/HTTP_STATUS://')
-          body=$(printf '%s' "$res" | sed '$d')
-          echo "::notice::cPanel answered HTTP $code (token length ${#TOKEN}, user length ${#CPANEL_USER})"
-          if ! printf '%s' "$body" | python3 -c 'import sys,json; json.load(sys.stdin)' 2>/dev/null; then
-            snippet=$(printf '%s' "$body" | tr '\n' ' ' | sed -e 's/<[^>]*>/ /g' -e 's/  */ /g' | head -c 250)
-            echo "::error::cPanel reply (HTTP $code): $snippet"
+          installed=0
+          # Way 1: cPanel API with a token (GoDaddy may block this from outside)
+          if [ -n "$TOKEN" ]; then
+            res=$(curl -s -m 60 -w '\nHTTP_STATUS:%{http_code}' -H "Authorization: cpanel $CPANEL_USER:$TOKEN" \
+              "https://$CPANEL_HOST:2083/execute/SSL/install_ssl" \
+              --data-urlencode "domain=$DOMAIN" \
+              --data-urlencode "cert@cert.pem" \
+              --data-urlencode "key@privkey.pem" \
+              --data-urlencode "cabundle@chain.pem" || true)
+            code=$(printf '%s' "$res" | tail -1 | sed 's/HTTP_STATUS://')
+            body=$(printf '%s' "$res" | sed '$d')
+            if printf '%s' "$body" | python3 -c 'import sys,json; r=json.load(sys.stdin); sys.exit(0 if r.get("status")==1 else 1)' 2>/dev/null; then
+              echo "::notice::Certificate installed through the cPanel API ✅"; installed=1
+            else
+              echo "::notice::cPanel API did not work (HTTP $code). Trying the on-server installer."
+            fi
           fi
-          printf '%s' "$body" | python3 -c "
-          import sys, json
-          try:
-              r = json.load(sys.stdin)
-          except Exception:
-              print('::error::cPanel did not return JSON. Check CPANEL_TOKEN and CPANEL_USER.'); sys.exit(1)
-          if r.get('status') == 1:
-              print('::notice::Certificate installed in cPanel ✅')
-          else:
-              print('::error::cPanel refused the certificate: ' + '; '.join(r.get('errors') or ['unknown error']))
-              sys.exit(1)
-          "
+          # Way 2: upload over FTPS; site/api/ssl-install.php runs cPanel's uapi tool on the server
+          if [ $installed = 0 ]; then
+            # Wait until the site deploy has put the installer on the server (up to ~5 minutes)
+            for i in $(seq 1 30); do
+              curl -s -m 15 -X POST "http://$DOMAIN/api/ssl-install.php" | grep -q 'nothing to install' && break
+              sleep 10
+            done
+            CODE=$(openssl rand -hex 32)
+            echo "::add-mask::$CODE"
+            printf '%s' "$CODE" > nonce.txt
+            hooks/ftp.sh "mkdir -p -f inc/ssl-drop; put cert.pem -o inc/ssl-drop/cert.pem; put privkey.pem -o inc/ssl-drop/privkey.pem; put chain.pem -o inc/ssl-drop/chain.pem; put nonce.txt -o inc/ssl-drop/nonce.txt"
+            rm -f nonce.txt
+            out=$(curl -s -m 90 -X POST -H "X-Install-Code: $CODE" "http://$DOMAIN/api/ssl-install.php" || true)
+            if printf '%s' "$out" | grep -q '"ok":true'; then
+              echo "::notice::Certificate installed by the on-server installer ✅"; installed=1
+            else
+              echo "::error::On-server installer: $(printf '%s' "$out" | head -c 300)"
+              hooks/ftp.sh "rm -f inc/ssl-drop/cert.pem inc/ssl-drop/privkey.pem inc/ssl-drop/chain.pem inc/ssl-drop/nonce.txt" || true
+            fi
+          fi
           rm -f privkey.pem
+          [ $installed = 1 ]
 
       - name: Check https
         run: |

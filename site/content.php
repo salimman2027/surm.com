@@ -29,5 +29,13 @@ if (isset(json_read('content.json', [])['fleet'])) {
         $fleet[] = ['ar' => (string)$f['ar'], 'en' => (string)($f['en'] ?? ''), 'count' => (string)($f['count'] ?? '')];
     }
 }
+$lines = [];
+if (isset(json_read('content.json', [])['lines'])) {
+    foreach ($c['lines'] as $l) {
+        if (trim((string)($l['ar'] ?? '')) === '') continue;
+        $lines[] = ['ar' => (string)$l['ar'], 'en' => (string)($l['en'] ?? ''), 'plants' => (string)($l['plants'] ?? ''),
+            'capacity' => (string)($l['capacity'] ?? ''), 'lab' => !empty($l['lab'])];
+    }
+}
 header('Cache-Control: public, max-age=60');
-json_out(['content' => $fields, 'clients' => $clients, 'certificates' => $certs, 'fleet' => $fleet]);
+json_out(['content' => $fields, 'clients' => $clients, 'certificates' => $certs, 'fleet' => $fleet, 'lines' => $lines, 'linesSet' => isset(json_read('content.json', [])['lines'])]);

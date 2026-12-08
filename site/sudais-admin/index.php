@@ -314,6 +314,19 @@ if ($action !== '') {
         go('tab=content#fields');
     }
 
+    if ($action === 'lines_save') {
+        $rows = [];
+        foreach ((array)($_POST['lines'] ?? []) as $r) {
+            $ar = clean_text($r['ar'] ?? '', 60);
+            if ($ar === '') continue;
+            $rows[] = ['ar' => $ar, 'en' => clean_text($r['en'] ?? '', 60), 'plants' => clean_text($r['plants'] ?? '', 12),
+                'capacity' => clean_text($r['capacity'] ?? '', 12), 'lab' => !empty($r['lab'])];
+        }
+        json_update('content.json', [], function ($c) use ($rows) { $c = (array)$c; $c['lines'] = $rows; return $c; });
+        flash('تم حفظ خطوط الإنتاج.');
+        go('tab=content#lines');
+    }
+
     if ($action === 'fleet_save') {
         $rows = [];
         foreach ((array)($_POST['fleet'] ?? []) as $r) {
@@ -615,6 +628,52 @@ render_head('لوحة التحكم');
     </form>
   </section>
 
+  <section class="card" id="lines">
+    <h2>خطوط الإنتاج</h2>
+    <p class="muted small">أضف خطاً أو احذفه أو عدّل بياناته، ثم اضغط "حفظ الخطوط". الخانات الفارغة لا تظهر على الموقع.</p>
+    <form method="post" class="fleet-form" id="linesForm">
+      <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+      <input type="hidden" name="action" value="lines_save">
+      <div id="linesRows">
+      <?php foreach ($c['lines'] as $i => $l): ?>
+        <div class="fleet-row line-row">
+          <label>اسم الخط (عربي)<input name="lines[<?= $i ?>][ar]" value="<?= h($l['ar'] ?? '') ?>" required placeholder="مثال: المشاعل"></label>
+          <label>Line name (English)<input name="lines[<?= $i ?>][en]" value="<?= h($l['en'] ?? '') ?>" dir="ltr" placeholder="e.g. Almashael"></label>
+          <label class="cnt">محطات الخلط<input name="lines[<?= $i ?>][plants]" value="<?= h($l['plants'] ?? '') ?>" dir="ltr" inputmode="numeric"></label>
+          <label class="cnt">الطاقة م³/ساعة<input name="lines[<?= $i ?>][capacity]" value="<?= h($l['capacity'] ?? '') ?>" dir="ltr" inputmode="numeric"></label>
+          <label class="check"><input type="checkbox" name="lines[<?= $i ?>][lab]" value="1"<?= !empty($l['lab']) ? ' checked' : '' ?>> مختبر جودة</label>
+          <button type="button" class="btn small danger del" onclick="this.closest('.fleet-row').remove()">حذف</button>
+        </div>
+      <?php endforeach; ?>
+      </div>
+      <template id="linesTpl">
+        <div class="fleet-row line-row">
+          <label>اسم الخط (عربي)<input name="lines[__i__][ar]" required placeholder="مثال: المشاعل"></label>
+          <label>Line name (English)<input name="lines[__i__][en]" dir="ltr" placeholder="e.g. Almashael"></label>
+          <label class="cnt">محطات الخلط<input name="lines[__i__][plants]" dir="ltr" inputmode="numeric"></label>
+          <label class="cnt">الطاقة م³/ساعة<input name="lines[__i__][capacity]" dir="ltr" inputmode="numeric"></label>
+          <label class="check"><input type="checkbox" name="lines[__i__][lab]" value="1" checked> مختبر جودة</label>
+          <button type="button" class="btn small danger del" onclick="this.closest('.fleet-row').remove()">حذف</button>
+        </div>
+      </template>
+      <div class="row">
+        <button type="button" class="btn ghost" id="linesAdd">+ إضافة خط</button>
+        <button class="btn">حفظ الخطوط</button>
+      </div>
+    </form>
+    <script>
+      (function () {
+        var n = 1000;
+        document.getElementById('linesAdd').addEventListener('click', function () {
+          var html = document.getElementById('linesTpl').innerHTML.replace(/__i__/g, String(n++));
+          var box = document.getElementById('linesRows');
+          box.insertAdjacentHTML('beforeend', html);
+          box.lastElementChild.querySelector('input').focus();
+        });
+      })();
+    </script>
+  </section>
+
   <section class="card" id="fleet">
     <h2>الأسطول والمعدات</h2>
     <p class="muted small">عدّل أي بند، أو احذفه بزر "حذف"، أو أضف بنداً جديداً، ثم اضغط "حفظ المعدات".</p>
@@ -827,7 +886,7 @@ dd[dir=ltr]{text-align:right}
 fieldset{border:1px solid var(--line);border-radius:8px;padding:14px;margin:0 0 14px}
 legend{font-weight:700;padding:0 6px}
 .cert{border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px;display:flex;flex-direction:column;gap:10px}
-.check{flex-direction:row;align-items:center;gap:6px}.check input{min-height:auto}
+.check{flex-direction:row;align-items:center;gap:6px;white-space:nowrap}.check input{min-height:auto}
 details.add summary{cursor:pointer;color:var(--green);font-weight:600;padding:8px 0}
 .logos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:16px}
 .logo-item{border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px;align-items:center}
@@ -838,7 +897,8 @@ details.add summary{cursor:pointer;color:var(--green);font-weight:600;padding:8p
 .fleet-row input{min-width:0;width:100%;box-sizing:border-box;padding:9px 10px}
 .fleet-row label{min-width:0}
 .fleet-row .del{min-height:44px}
-@media (max-width:640px){.fleet-row{grid-template-columns:minmax(0,1fr) auto}.fleet-row label:nth-child(1),.fleet-row label:nth-child(2){grid-column:1/-1}}
+.line-row{grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) 100px 110px auto auto}
+@media (max-width:640px){.fleet-row,.line-row{grid-template-columns:minmax(0,1fr) auto}.line-row label.cnt{grid-column:1/-1}.fleet-row label:nth-child(1),.fleet-row label:nth-child(2){grid-column:1/-1}}
 @media (max-width:640px){.top-in{gap:8px}.brand{flex:1}.tabs{order:3;flex-basis:100%;flex-wrap:nowrap;overflow-x:auto}.tabs a{white-space:nowrap}}
 </style>
 </head>
